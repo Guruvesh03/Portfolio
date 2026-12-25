@@ -5,9 +5,14 @@ import { projects } from '../data/projects';
 import { heroImage, portraitImage, photos } from '../data/photos';
 import ChapterHeading from '../components/ChapterHeading';
 import CopyEmailControl from '../components/CopyEmailControl';
-import FieldNoteStack from '../components/FieldNoteStack';
+import { CoverRevealCard } from '../components/FieldNoteStack';
+import FieldPhoto from '../components/FieldPhoto';
+import FieldRecord from '../components/FieldRecord';
 import Lightbox from '../components/Lightbox';
 import WorkShowcase from '../components/WorkShowcase';
+
+// Curated mixed-orientation home teaser indices (01 portrait, 06 landscape, 02 portrait)
+const HOME_PHOTO_INDICES = [0, 5, 1];
 
 export default function Home({
   heroHeadingRef,
@@ -351,23 +356,117 @@ export default function Home({
         </div>
       </section>
 
-      {/* 5. FIELD NOTES / PHOTOGRAPHY (at the last second, before contact) */}
+      {/* 5. FIELD NOTES / PHOTOGRAPHY (editorial mixed-orientation teaser with field records) */}
       <section
         id="field-notes"
         aria-label="Field notes"
-        className="max-w-[1200px] mx-auto px-6 py-12 md:py-16 border-b border-line"
+        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
       >
-        <FieldNoteStack
-          variant="home"
-          photos={photos.slice(0, 4)}
-          onSelectPhoto={setLightboxIndex}
-          stageHeader={
-            <ChapterHeading from="04" to="05" label="field notes" />
-          }
-        />
+        <div className="mb-12 md:mb-16">
+          <ChapterHeading from="04" to="05" label="field notes" />
+        </div>
+
+        <div className="flex flex-col gap-16 md:gap-28">
+          {(() => {
+            let portraitCount = 0;
+            return HOME_PHOTO_INDICES.map((photoIndex) => {
+              const photo = photos[photoIndex];
+              if (!photo) return null;
+
+              const isLandscape = (photo.width || 0) > (photo.height || 0);
+              const aspect =
+                photo.width && photo.height ? photo.width / photo.height : 0.75;
+              const halfNativeW = photo.width ? Math.floor(photo.width / 2) : 1152;
+
+              if (isLandscape) {
+                const maxLandscapeW = Math.min(1152, halfNativeW);
+                const sizes = `(min-width: 1200px) ${maxLandscapeW}px, calc(100vw - 48px)`;
+
+                return (
+                  <article key={photo.id || photo.src} className="w-full">
+                    <div
+                      className="w-full mx-auto"
+                      style={{ maxWidth: `${maxLandscapeW}px` }}
+                    >
+                      {reducedMotion ? (
+                        <FieldPhoto
+                          photo={photo}
+                          priority={false}
+                          showCaption={false}
+                          sizes={sizes}
+                          onClick={() => setLightboxIndex(photoIndex)}
+                        />
+                      ) : (
+                        <CoverRevealCard
+                          photo={photo}
+                          index={photoIndex}
+                          priority={false}
+                          showCaption={false}
+                          sizes={sizes}
+                          onSelect={setLightboxIndex}
+                        />
+                      )}
+                      <FieldRecord photo={photo} layout="below" className="mt-7" />
+                    </div>
+                  </article>
+                );
+              }
+
+              const photoOnRight = portraitCount % 2 === 1;
+              portraitCount += 1;
+
+              const portraitMaxW = `min(100%, ${halfNativeW}px, calc(82vh * ${aspect.toFixed(4)}))`;
+              const sizes = `(min-width: 768px) min(58vw, ${halfNativeW}px), calc(100vw - 48px)`;
+
+              return (
+                <article
+                  key={photo.id || photo.src}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start md:items-center"
+                >
+                  <div
+                    className={`md:col-span-7 flex ${
+                      photoOnRight
+                        ? 'md:order-2 md:justify-end'
+                        : 'md:order-1 md:justify-start'
+                    }`}
+                  >
+                    <div className="w-full" style={{ maxWidth: portraitMaxW }}>
+                      {reducedMotion ? (
+                        <FieldPhoto
+                          photo={photo}
+                          priority={false}
+                          showCaption={false}
+                          sizes={sizes}
+                          onClick={() => setLightboxIndex(photoIndex)}
+                        />
+                      ) : (
+                        <CoverRevealCard
+                          photo={photo}
+                          index={photoIndex}
+                          priority={false}
+                          showCaption={false}
+                          sizes={sizes}
+                          onSelect={setLightboxIndex}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <div
+                    className={`md:col-span-5 ${
+                      photoOnRight ? 'md:order-1' : 'md:order-2'
+                    }`}
+                  >
+                    <FieldRecord photo={photo} layout="side" />
+                  </div>
+                </article>
+              );
+            });
+          })()}
+        </div>
 
         {/* Link to all field notes */}
-        <div className="mt-8 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
+        <div className="mt-14 md:mt-20 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
           <p className="font-mono text-xs text-muted">
             Observational records: systems, light, and animals in Nashik. Shot on phone.
           </p>

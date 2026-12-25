@@ -96,6 +96,27 @@ body {
   border-radius: var(--radius);
 }
 
+/* Scroll-linked ink-fill project titles */
+.ink-title {
+  background-clip: text;
+  -webkit-background-clip: text;
+  background-repeat: no-repeat;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.group:hover .ink-title {
+  background-image: none !important;
+  color: var(--accent) !important;
+  -webkit-text-fill-color: var(--accent) !important;
+}
+
+.ink-title::selection {
+  background-color: var(--accent);
+  color: var(--bg);
+  -webkit-text-fill-color: var(--bg);
+}
+
 /* Revision 16: Top-Right Fixed Nav Pill Container */
 .nav-pill-container {
   position: fixed;

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { projects } from '../data/projects';
 import { heroImage, portraitImage, photos } from '../data/photos';
 import EditableField from '../components/EditableField';
 import FieldNoteStack from '../components/FieldNoteStack';
+import InkTitle from '../components/InkTitle';
 import Lightbox from '../components/Lightbox';
 
 export default function Home({
@@ -27,6 +28,12 @@ export default function Home({
   const toggleProject = (id) => {
     setExpandedId((prev) => (prev === id ? null : id));
   };
+
+  const notifyLayoutChange = () => {
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  const unfoldEase = [0.2, 0.7, 0.2, 1];
 
   // Section fade up animation config: 12px once, 500ms
   const sectionFadeProps = reducedMotion
@@ -294,10 +301,9 @@ export default function Home({
       </section>
 
       {/* 3. SELECTED WORK (followed by the projects) */}
-      <motion.section
+      <section
         id="work"
         aria-label="Selected work"
-        {...sectionFadeProps}
         className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
@@ -325,11 +331,11 @@ export default function Home({
                             <span className="font-mono text-xs text-accent">
                               {item.number}
                             </span>
-                            {/* Title with drawing accent underline */}
+                            {/* Title with ink fill & drawing accent underline */}
                             <div className="relative inline-block">
-                              <h3 className="font-serif text-xl md:text-2xl text-text font-normal group-hover:text-accent transition-colors pb-0.5">
+                              <InkTitle className="font-serif text-xl md:text-2xl font-normal pb-0.5">
                                 {item.title}
-                              </h3>
+                              </InkTitle>
                               <span
                                 className="absolute left-0 bottom-0 w-full h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 pointer-events-none"
                                 aria-hidden="true"
@@ -396,11 +402,11 @@ export default function Home({
                           <span className="font-mono text-xs text-accent">
                             {item.number}
                           </span>
-                          {/* Title with drawing accent underline */}
+                          {/* Title with ink fill & drawing accent underline */}
                           <div className="relative inline-block">
-                            <h3 className="font-serif text-2xl md:text-3xl text-text font-normal group-hover:text-accent transition-colors pb-0.5">
+                            <InkTitle className="font-serif text-2xl md:text-3xl font-normal pb-0.5">
                               {item.title}
-                            </h3>
+                            </InkTitle>
                             <span
                               className="absolute left-0 bottom-0 w-full h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 pointer-events-none"
                               aria-hidden="true"
@@ -439,79 +445,182 @@ export default function Home({
                       </p>
                     )}
 
-                    {/* In-page Case-study Panel */}
-                    {isExpanded && (
-                      <div
-                        id={`case-study-${item.id}`}
-                        className="mt-8 pt-6 border-t border-line/60 space-y-6 text-sm"
-                      >
-                        {/* Problem */}
-                        <div>
-                          <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-1">
-                            Problem
-                          </h4>
-                          <EditableField as="p" value={item.problem} className="text-text/90" />
-                        </div>
+                    {/* In-page Case-study Panel (Unfold animation) */}
+                    <AnimatePresence initial={false}>
+                      {isExpanded && (
+                        <motion.div
+                          key={`case-study-${item.id}`}
+                          id={`case-study-${item.id}`}
+                          initial={reducedMotion ? false : { height: 0, opacity: 0 }}
+                          animate={{
+                            height: 'auto',
+                            opacity: 1,
+                            transition: reducedMotion
+                              ? { duration: 0 }
+                              : {
+                                  height: { duration: 0.55, ease: unfoldEase },
+                                  opacity: { duration: 0.35, ease: unfoldEase },
+                                },
+                          }}
+                          exit={
+                            reducedMotion
+                              ? { height: 0, opacity: 0, transition: { duration: 0 } }
+                              : {
+                                  height: 0,
+                                  opacity: 0,
+                                  transition: {
+                                    height: { duration: 0.35, ease: unfoldEase },
+                                    opacity: { duration: 0.22, ease: unfoldEase },
+                                  },
+                                }
+                          }
+                          onAnimationComplete={notifyLayoutChange}
+                          className="overflow-hidden"
+                        >
+                          <div className="mt-8 pt-6 relative space-y-6 text-sm">
+                            {/* Drawing 1px hairline (left to right in 0.6s) */}
+                            <motion.span
+                              aria-hidden="true"
+                              className="absolute top-0 left-0 right-0 h-[1px] bg-line/80 origin-left"
+                              initial={reducedMotion ? false : { scaleX: 0 }}
+                              animate={{
+                                scaleX: 1,
+                                transition: reducedMotion
+                                  ? { duration: 0 }
+                                  : { duration: 0.6, ease: unfoldEase },
+                              }}
+                              exit={
+                                reducedMotion
+                                  ? { scaleX: 0, transition: { duration: 0 } }
+                                  : { scaleX: 0, transition: { duration: 0.28, ease: unfoldEase } }
+                              }
+                            />
 
-                        {/* The hard part */}
-                        <div>
-                          <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-1">
-                            The hard part
-                          </h4>
-                          <EditableField as="p" value={item.hardPart} className="text-text/90" />
-                        </div>
+                            {/* Problem */}
+                            <motion.div
+                              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                              animate={{
+                                opacity: 1,
+                                y: 0,
+                                transition: reducedMotion
+                                  ? { duration: 0 }
+                                  : { duration: 0.38, delay: 0.1, ease: unfoldEase },
+                              }}
+                              exit={
+                                reducedMotion
+                                  ? { opacity: 0, transition: { duration: 0 } }
+                                  : { opacity: 0, y: 4, transition: { duration: 0.18, ease: unfoldEase } }
+                              }
+                            >
+                              <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-1">
+                                Problem
+                              </h4>
+                              <EditableField as="p" value={item.problem} className="text-text/90" />
+                            </motion.div>
 
-                        {/* Stack */}
-                        <div>
-                          <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-2">
-                            Stack
-                          </h4>
-                          <div className="flex flex-wrap gap-2">
-                            {item.stack.map((st) => (
-                              <span
-                                key={st}
-                                className="font-mono text-xs px-2 py-1 bg-surface border border-line text-text"
-                              >
-                                {st}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
+                            {/* The hard part */}
+                            <motion.div
+                              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                              animate={{
+                                opacity: 1,
+                                y: 0,
+                                transition: reducedMotion
+                                  ? { duration: 0 }
+                                  : { duration: 0.38, delay: 0.18, ease: unfoldEase },
+                              }}
+                              exit={
+                                reducedMotion
+                                  ? { opacity: 0, transition: { duration: 0 } }
+                                  : { opacity: 0, y: 4, transition: { duration: 0.18, ease: unfoldEase } }
+                              }
+                            >
+                              <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-1">
+                                The hard part
+                              </h4>
+                              <EditableField as="p" value={item.hardPart} className="text-text/90" />
+                            </motion.div>
 
-                        {/* Links */}
-                        {item.links && item.links.length > 0 && (
-                          <div>
-                            <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-2">
-                              Links
-                            </h4>
-                            <div className="flex flex-wrap items-center gap-4">
-                              {item.links.map((link) => {
-                                const isEditableLink = link.href.startsWith('[EDIT');
-                                return isEditableLink ? (
+                            {/* Stack */}
+                            <motion.div
+                              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                              animate={{
+                                opacity: 1,
+                                y: 0,
+                                transition: reducedMotion
+                                  ? { duration: 0 }
+                                  : { duration: 0.38, delay: 0.26, ease: unfoldEase },
+                              }}
+                              exit={
+                                reducedMotion
+                                  ? { opacity: 0, transition: { duration: 0 } }
+                                  : { opacity: 0, y: 4, transition: { duration: 0.18, ease: unfoldEase } }
+                              }
+                            >
+                              <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-2">
+                                Stack
+                              </h4>
+                              <div className="flex flex-wrap gap-2">
+                                {item.stack.map((st) => (
                                   <span
-                                    key={link.label}
-                                    className="inline-flex items-center gap-1 font-mono text-xs px-2 py-0.5 border border-dashed border-silver text-silver bg-white/[0.06] rounded-sm"
+                                    key={st}
+                                    className="font-mono text-xs px-2 py-1 bg-surface border border-line text-text"
                                   >
-                                    <span>{link.label}:</span>
-                                    <span>{link.href}</span>
+                                    {st}
                                   </span>
-                                ) : (
-                                  <a
-                                    key={link.label}
-                                    href={link.href}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="min-h-[44px] inline-flex items-center font-mono text-xs text-text hover:text-accent border-b border-accent pb-0.5 transition-colors focus-visible:outline-none"
-                                  >
-                                    {link.label} &rarr;
-                                  </a>
-                                );
-                              })}
-                            </div>
+                                ))}
+                              </div>
+                            </motion.div>
+
+                            {/* Links */}
+                            {item.links && item.links.length > 0 && (
+                              <motion.div
+                                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                                animate={{
+                                  opacity: 1,
+                                  y: 0,
+                                  transition: reducedMotion
+                                    ? { duration: 0 }
+                                    : { duration: 0.38, delay: 0.34, ease: unfoldEase },
+                                }}
+                                exit={
+                                  reducedMotion
+                                    ? { opacity: 0, transition: { duration: 0 } }
+                                    : { opacity: 0, y: 4, transition: { duration: 0.18, ease: unfoldEase } }
+                                }
+                              >
+                                <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-2">
+                                  Links
+                                </h4>
+                                <div className="flex flex-wrap items-center gap-4">
+                                  {item.links.map((link) => {
+                                    const isEditableLink = link.href.startsWith('[EDIT');
+                                    return isEditableLink ? (
+                                      <span
+                                        key={link.label}
+                                        className="inline-flex items-center gap-1 font-mono text-xs px-2 py-0.5 border border-dashed border-silver text-silver bg-white/[0.06] rounded-sm"
+                                      >
+                                        <span>{link.label}:</span>
+                                        <span>{link.href}</span>
+                                      </span>
+                                    ) : (
+                                      <a
+                                        key={link.label}
+                                        href={link.href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="min-h-[44px] inline-flex items-center font-mono text-xs text-text hover:text-accent border-b border-accent pb-0.5 transition-colors focus-visible:outline-none"
+                                      >
+                                        {link.label} &rarr;
+                                      </a>
+                                    );
+                                  })}
+                                </div>
+                              </motion.div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </article>
                 );
               })}
@@ -523,7 +632,7 @@ export default function Home({
             </p>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* 4. STACK */}
       <motion.section

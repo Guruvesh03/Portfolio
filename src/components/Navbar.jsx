@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, LayoutGroup, useReducedMotion } from 'framer-motion';
 
-export default function Navbar() {
+export default function Navbar({ revealContent = true, introSkipped = false }) {
   const location = useLocation();
   const isPhotography = location.pathname === '/photography';
   const reducedMotion = useReducedMotion();
@@ -128,9 +128,18 @@ export default function Navbar() {
       </a>
 
       {/* Pill Nav Container: Fixed top-right on all screen sizes */}
-      <nav
+      <motion.nav
         aria-label="Primary"
         className="nav-pill-container flex items-center font-sans select-none whitespace-nowrap"
+        initial={false}
+        animate={{ opacity: revealContent ? 1 : 0 }}
+        transition={{
+          duration: reducedMotion || introSkipped ? 0 : 0.4,
+          ease: [0.2, 0.7, 0.2, 1],
+        }}
+        style={{
+          pointerEvents: revealContent ? 'auto' : 'none',
+        }}
       >
         <LayoutGroup id="nav-pill">
           {navLinks.map((link) => {
@@ -145,7 +154,7 @@ export default function Navbar() {
                 data-cursor="target"
                 onClick={(e) => handleLinkClick(e, link)}
                 aria-current={isActive ? 'location' : undefined}
-                className={`relative h-full flex items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent whitespace-nowrap text-[12.5px] min-[400px]:text-[13px] md:text-[14px] px-[9px] min-[400px]:px-[12px] md:px-[18px] ${
+                className={`relative h-full flex items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent whitespace-nowrap text-[11.5px] min-[380px]:text-[12.5px] min-[400px]:text-[13px] md:text-[14px] px-[7px] min-[380px]:px-[9px] min-[400px]:px-[12px] md:px-[18px] ${
                   isActive ? 'text-text' : 'text-muted hover:text-text'
                 }`}
               >
@@ -168,7 +177,7 @@ export default function Navbar() {
             );
           })}
         </LayoutGroup>
-      </nav>
+      </motion.nav>
     </>
   );
 }

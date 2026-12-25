@@ -7,7 +7,15 @@ import EditableField from '../components/EditableField';
 import FieldPhoto from '../components/FieldPhoto';
 import Lightbox from '../components/Lightbox';
 
-export default function Home() {
+export default function Home({
+  heroHeadingRef,
+  heroWord1Ref,
+  heroWord2Ref,
+  introActive = false,
+  revealContent = true,
+  introSkipped = false,
+  heroHiddenByMark = false,
+}) {
   const [expandedId, setExpandedId] = useState(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [portraitImgFailed, setPortraitImgFailed] = useState(false);
@@ -84,8 +92,9 @@ export default function Home() {
         {/* Below the photo, a solid block with background --bg, max-width 1200px */}
         <div className="w-full bg-bg">
           <div className="max-w-[1200px] mx-auto px-6 pt-8 pb-12 md:pt-10 md:pb-14">
-            {/* H1 in Fraunces weight 700, letter-spacing -0.03em, line-height 1, color --text. Line-by-line reveal */}
+            {/* H1 in Fraunces weight 700, letter-spacing -0.03em, line-height 1, color --text */}
             <h1
+              ref={heroHeadingRef}
               className="font-serif font-bold text-text tracking-tight text-left select-none mb-6"
               style={{
                 fontFamily: 'var(--font-serif)',
@@ -93,40 +102,33 @@ export default function Home() {
                 letterSpacing: '-0.03em',
                 lineHeight: 1,
                 fontSize: 'clamp(2.75rem, 9.5vw, 9rem)',
+                opacity: introActive || heroHiddenByMark ? 0 : 1,
               }}
             >
-              <span className="inline-block overflow-hidden py-1 mr-[0.25em]">
-                <motion.span
-                  className="inline-block"
-                  initial={reducedMotion ? false : { y: '115%' }}
-                  animate={{ y: '0%' }}
-                  transition={{
-                    duration: 0.7,
-                    ease: [0.2, 0.7, 0.2, 1],
-                    delay: 0.1,
-                  }}
-                >
-                  Guruvesh
-                </motion.span>
+              <span
+                ref={heroWord1Ref}
+                className="inline-block py-1 mr-[0.25em] align-top"
+              >
+                Guruvesh
               </span>
-              <span className="inline-block overflow-hidden py-1">
-                <motion.span
-                  className="inline-block"
-                  initial={reducedMotion ? false : { y: '115%' }}
-                  animate={{ y: '0%' }}
-                  transition={{
-                    duration: 0.7,
-                    ease: [0.2, 0.7, 0.2, 1],
-                    delay: 0.22,
-                  }}
-                >
-                  Bachhav
-                </motion.span>
+              <span
+                ref={heroWord2Ref}
+                className="inline-block py-1 align-top"
+              >
+                Bachhav
               </span>
             </h1>
 
-            {/* Row with two sides: left intro/status, right buttons */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
+            {/* Row with two sides: left intro/status, right buttons (fade in 1.0-1.4s after intro) */}
+            <motion.div
+              className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8"
+              initial={false}
+              animate={{ opacity: revealContent ? 1 : 0 }}
+              transition={{
+                duration: reducedMotion || introSkipped ? 0 : 0.4,
+                ease: [0.2, 0.7, 0.2, 1],
+              }}
+            >
               {/* Left side: two-line intro in Hanken Grotesk max-w-[34rem], then mono status line with accent dot */}
               <div className="max-w-[34rem] space-y-3">
                 <p className="font-sans text-base md:text-lg text-text/90 font-light leading-relaxed">
@@ -159,7 +161,7 @@ export default function Home() {
                   <span aria-hidden="true">&#x2197;</span>
                 </a>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>

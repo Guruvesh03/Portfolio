@@ -583,35 +583,30 @@ export default function Home({
       <section
         id="field-notes"
         aria-label="Field notes"
-        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
+        className="max-w-[1200px] mx-auto px-6 py-12 md:py-16 border-b border-line"
       >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
-          <div className="md:col-span-3">
+        <FieldNoteStack
+          variant="home"
+          photos={photos.slice(0, 4)}
+          onSelectPhoto={setLightboxIndex}
+          stageHeader={
             <h2 className="font-mono text-xs text-muted uppercase tracking-widest block font-normal">
               05 // field notes
             </h2>
-          </div>
-          <div className="md:col-span-9">
-            {/* Automatic print stack of four photos */}
-            <FieldNoteStack
-              variant="home"
-              photos={photos.slice(0, 4)}
-              onSelectPhoto={setLightboxIndex}
-            />
+          }
+        />
 
-            {/* Link to all field notes */}
-            <div className="mt-8 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
-              <p className="font-mono text-xs text-muted">
-                Observational records: systems, light, and animals in Nashik. Shot on phone.
-              </p>
-              <Link
-                to="/photography"
-                className="min-h-[44px] inline-flex items-center font-mono text-xs uppercase tracking-wider text-text hover:text-accent border-b border-accent pb-0.5 transition-colors self-start sm:self-auto"
-              >
-                See all field notes &rarr;
-              </Link>
-            </div>
-          </div>
+        {/* Link to all field notes */}
+        <div className="mt-8 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
+          <p className="font-mono text-xs text-muted">
+            Observational records: systems, light, and animals in Nashik. Shot on phone.
+          </p>
+          <Link
+            to="/photography"
+            className="min-h-[44px] inline-flex items-center font-mono text-xs uppercase tracking-wider text-text hover:text-accent border-b border-accent pb-0.5 transition-colors self-start sm:self-auto"
+          >
+            See all field notes &rarr;
+          </Link>
         </div>
       </section>
 

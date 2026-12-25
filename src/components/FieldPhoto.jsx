@@ -10,6 +10,11 @@ export default function FieldPhoto({
   showCaption = true,
   captionOpacity,
   shadowOpacity,
+  coverY,
+  interactive = true,
+  forceVisible = false,
+  onFocus,
+  onBlur,
 }) {
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -29,21 +34,26 @@ export default function FieldPhoto({
           />
         )}
         <div
-          data-cursor="view"
-          className="relative z-10 w-full overflow-hidden bg-surface border border-line cursor-pointer focus-within:ring-1 focus-within:ring-accent"
+          data-cursor={interactive ? 'view' : undefined}
+          className={`relative z-10 w-full overflow-hidden bg-surface border border-line focus-within:ring-1 focus-within:ring-accent focus-visible:outline-none ${
+            interactive ? 'cursor-pointer' : 'cursor-default'
+          }`}
           style={{
             aspectRatio,
             backgroundImage: photo.blur ? `url("${photo.blur}")` : undefined,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
           }}
-          onClick={onClick}
+          onClick={interactive ? onClick : undefined}
           onKeyDown={(e) => {
+            if (!onClick) return;
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              onClick?.();
+              onClick();
             }
           }}
+          onFocus={onFocus}
+          onBlur={onBlur}
           tabIndex={onClick ? 0 : undefined}
           role={onClick ? 'button' : undefined}
           aria-label={onClick ? `View photo: ${photo.caption}` : undefined}
@@ -74,12 +84,30 @@ export default function FieldPhoto({
               </span>
             </div>
           )}
+
+          {/* Scroll-linked lifting cover overlay (when coverY is provided) */}
+          {coverY !== undefined && (
+            <motion.div
+              aria-hidden="true"
+              className="absolute inset-0 z-20 bg-bg pointer-events-none"
+              style={{
+                y: forceVisible ? '-100%' : coverY,
+                willChange: 'transform',
+              }}
+            />
+          )}
         </div>
       </div>
 
       {showCaption && (
         <motion.figcaption
-          style={captionOpacity !== undefined ? { opacity: captionOpacity } : undefined}
+          style={
+            forceVisible
+              ? { opacity: 1 }
+              : captionOpacity !== undefined
+              ? { opacity: captionOpacity }
+              : undefined
+          }
           className="mt-2.5 flex flex-col gap-1 font-mono text-xs text-muted transition-[color,filter] duration-300 group-hover:brightness-125 group-hover:text-text"
         >
           <div className="flex items-baseline justify-between gap-3">

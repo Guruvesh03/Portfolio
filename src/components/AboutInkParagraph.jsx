@@ -173,7 +173,6 @@ export default function AboutInkParagraph({ text, phrases = [], className = '' }
               width: `${rect.width}px`,
               height: `${rect.height}px`,
               clipPath: reducedMotion ? 'inset(0 0% 0 0)' : 'inset(0 100% 0 0)',
-              willChange: 'clip-path',
             }}
           >
             <svg

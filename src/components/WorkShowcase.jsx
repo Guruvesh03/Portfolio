@@ -34,13 +34,7 @@ function WorkCard({
     offset: ['start 95%', 'start 62%'],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], [28, 0]);
-  const clipPath = useTransform(
-    scrollYProgress,
-    [0, 1],
-    ['inset(16% 0% 0% 0%)', 'inset(0% 0% 0% 0%)']
-  );
-  const opacity = useTransform(scrollYProgress, [0, 0.7], [0.25, 1]);
+  const y = useTransform(scrollYProgress, [0, 1], [16, 0]);
 
   const placementClass = featured
     ? featuredIndex % 2 === 1
@@ -143,12 +137,7 @@ function WorkCard({
         <div className={featured ? '' : 'h-full'}>{cardShell}</div>
       ) : (
         <motion.div
-          style={{
-            y,
-            clipPath,
-            opacity,
-            willChange: 'transform, clip-path, opacity',
-          }}
+          style={{ y }}
           className={featured ? '' : 'h-full'}
         >
           {cardShell}
@@ -328,7 +317,11 @@ export default function WorkShowcase({ projects }) {
               layoutId={reducedMotion ? undefined : `work-card-${selectedProject.id}`}
               initial={reducedMotion ? { opacity: 0 } : undefined}
               animate={reducedMotion ? { opacity: 1 } : undefined}
-              exit={reducedMotion ? { opacity: 0 } : undefined}
+              exit={
+                reducedMotion
+                  ? { opacity: 0, transition: { duration: 0.15 } }
+                  : { opacity: 0, transition: { duration: 0.3, ease: CASE_EASE } }
+              }
               transition={{
                 duration: reducedMotion ? 0.18 : CASE_DURATION,
                 ease: CASE_EASE,

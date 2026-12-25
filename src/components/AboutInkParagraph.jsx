@@ -137,8 +137,25 @@ export default function AboutInkParagraph({ text, phrases = [], className = '' }
     }
   });
 
+  const ruleScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
+
   return (
-    <div ref={containerRef} className="relative select-text">
+    <div ref={containerRef} className="relative pl-4 sm:pl-5 select-text">
+      {/* 2px accent reading-guide rule growing downward in step with the words */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-1 bottom-1 w-[2px] bg-line/40"
+      >
+        {reducedMotion ? (
+          <span className="block w-full h-full bg-accent" />
+        ) : (
+          <motion.span
+            className="block w-full h-full bg-accent origin-top"
+            style={{ scaleY: ruleScaleY, willChange: 'transform' }}
+          />
+        )}
+      </span>
+
       {/* Hand-drawn uneven muted-green SVG strokes strictly behind real text */}
       {phraseRects.map((rects, pIndex) =>
         rects.map((rect, rIndex) => (

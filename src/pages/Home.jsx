@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { projects } from '../data/projects';
 import { heroImage, portraitImage, photos } from '../data/photos';
 import AboutInkParagraph from '../components/AboutInkParagraph';
@@ -10,6 +10,7 @@ import CopyEmailControl from '../components/CopyEmailControl';
 import { CoverRevealCard } from '../components/FieldNoteStack';
 import FieldPhoto from '../components/FieldPhoto';
 import FieldRecord from '../components/FieldRecord';
+import LedgerDraw from '../components/LedgerDraw';
 import Lightbox from '../components/Lightbox';
 import MarkerHighlight from '../components/MarkerHighlight';
 import WeightBloom from '../components/WeightBloom';
@@ -17,6 +18,38 @@ import WorkShowcase from '../components/WorkShowcase';
 
 // Curated mixed-orientation home teaser indices (01 portrait, 06 landscape, 02 portrait)
 const HOME_PHOTO_INDICES = [0, 5, 1];
+
+const STACK_ROWS = [
+  { key: 'languages', label: 'Languages:', content: <span className="text-text">Python, Java, JavaScript, C++</span> },
+  { key: 'backend', label: 'Backend and data:', content: <span className="text-text">PostgreSQL, Supabase, MongoDB, SQL</span> },
+  { key: 'frontend', label: 'Frontend:', content: <span className="text-text">React, HTML, CSS</span> },
+  { key: 'ml', label: 'ML:', content: <span className="text-text">Scikit-learn, XGBoost, SHAP, NLP</span> },
+  { key: 'cloud', label: 'Cloud:', content: <span className="text-text">AWS (Academy coursework)</span> },
+  { key: 'tools', label: 'Tools:', content: <span className="text-text">Git, GitHub, Postman</span> },
+];
+
+function AboutHeadingRule() {
+  const ref = useRef(null);
+  const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 88%', 'start 78%'],
+  });
+  const scaleX = useTransform(scrollYProgress, [0, 1], [0, 1]);
+
+  return (
+    <div ref={ref} aria-hidden="true" className="h-[1px] w-14 mt-2 overflow-hidden">
+      {reducedMotion ? (
+        <span className="block w-full h-full bg-accent" />
+      ) : (
+        <motion.span
+          className="block w-full h-full bg-accent origin-left"
+          style={{ scaleX, willChange: 'transform' }}
+        />
+      )}
+    </div>
+  );
+}
 
 export default function Home({
   heroHeadingRef,
@@ -283,16 +316,19 @@ export default function Home({
 
             {/* Columns 8 to 12: Heading, Paragraph, and Three Mono Lines */}
             <div className="md:col-span-5 space-y-6">
-              <WeightBloom
-                as="h3"
-                text="Software developer."
-                mode="scroll"
-                className="font-serif text-text leading-tight"
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: '2rem',
-                }}
-              />
+              <div>
+                <WeightBloom
+                  as="h3"
+                  text="Software developer."
+                  mode="scroll"
+                  className="font-serif text-text leading-tight"
+                  style={{
+                    fontFamily: 'var(--font-serif)',
+                    fontSize: '2rem',
+                  }}
+                />
+                <AboutHeadingRule />
+              </div>
 
               <AboutInkParagraph
                 text="I'm a final-year Computer Engineering student from Nashik, graduating in 2027. I interned in Data Science and AI/ML at SupraTech, and I build web applications, APIs and machine-learning tools. My projects range from an explainable early-warning system for student mental health to a tamper-evident platform for legal case records. Outside code, I photograph animals and daily scenes on my phone."
@@ -363,43 +399,8 @@ export default function Home({
           <div className="md:col-span-3">
             <ChapterHeading from="03" to="04" label="stack" />
           </div>
-          <div className="md:col-span-9 space-y-4 font-sans text-sm md:text-base">
-            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-              <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[160px]">
-                Languages:
-              </span>
-              <span className="text-text">Python, Java, JavaScript, C++</span>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-              <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[160px]">
-                Backend and data:
-              </span>
-              <span className="text-text">PostgreSQL, Supabase, MongoDB, SQL</span>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-              <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[160px]">
-                Frontend:
-              </span>
-              <span className="text-text">React, HTML, CSS</span>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-              <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[160px]">
-                ML:
-              </span>
-              <span className="text-text">Scikit-learn, XGBoost, SHAP, NLP</span>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-              <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[160px]">
-                Cloud:
-              </span>
-              <span className="text-text">AWS (Academy coursework)</span>
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-              <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[160px]">
-                Tools:
-              </span>
-              <span className="text-text">Git, GitHub, Postman</span>
-            </div>
+          <div className="md:col-span-9 font-sans text-sm md:text-base">
+            <LedgerDraw rows={STACK_ROWS} labelMinWidthClass="sm:min-w-[160px]" />
           </div>
         </div>
       </section>
@@ -537,54 +538,60 @@ export default function Home({
           <div className="md:col-span-3">
             <ChapterHeading from="05" to="06" label="contact" />
           </div>
-          <div className="md:col-span-9 space-y-6">
-            <div className="space-y-3 font-sans text-sm md:text-base">
-              <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[120px]">
-                  Email:
-                </span>
-                <CopyEmailControl email="guruveshbachhav@gmail.com" />
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[120px]">
-                  GitHub:
-                </span>
-                <a
-                  href="https://github.com/Guruvesh03"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[44px] inline-flex items-center text-text hover:text-accent border-b border-line hover:border-accent pb-0.5 transition-colors focus-visible:outline-none"
-                >
-                  https://github.com/Guruvesh03
-                </a>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[120px]">
-                  LinkedIn:
-                </span>
-                <a
-                  href="https://www.linkedin.com/in/guruvesh-bachhav-099538312/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[44px] inline-flex items-center text-text hover:text-accent border-b border-line hover:border-accent pb-0.5 transition-colors focus-visible:outline-none"
-                >
-                  https://www.linkedin.com/in/guruvesh-bachhav-099538312/
-                </a>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[120px]">
-                  Resume:
-                </span>
-                <a
-                  href="/resume.pdf"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[44px] inline-flex items-center text-text hover:text-accent border-b border-line hover:border-accent pb-0.5 transition-colors focus-visible:outline-none"
-                >
-                  /resume.pdf
-                </a>
-              </div>
-            </div>
+          <div className="md:col-span-9 space-y-6 font-sans text-sm md:text-base">
+            <LedgerDraw
+              labelMinWidthClass="sm:min-w-[120px]"
+              rows={[
+                {
+                  key: 'email',
+                  label: 'Email:',
+                  allowOverflow: true,
+                  content: <CopyEmailControl email="guruveshbachhav@gmail.com" />,
+                },
+                {
+                  key: 'github',
+                  label: 'GitHub:',
+                  content: (
+                    <a
+                      href="https://github.com/Guruvesh03"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] inline-flex items-center text-text hover:text-accent border-b border-line hover:border-accent pb-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg break-all sm:break-normal"
+                    >
+                      https://github.com/Guruvesh03
+                    </a>
+                  ),
+                },
+                {
+                  key: 'linkedin',
+                  label: 'LinkedIn:',
+                  content: (
+                    <a
+                      href="https://www.linkedin.com/in/guruvesh-bachhav-099538312/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] inline-flex items-center text-text hover:text-accent border-b border-line hover:border-accent pb-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg break-all sm:break-normal"
+                    >
+                      https://www.linkedin.com/in/guruvesh-bachhav-099538312/
+                    </a>
+                  ),
+                },
+                {
+                  key: 'resume',
+                  label: 'Resume:',
+                  content: (
+                    <a
+                      href="/resume.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] inline-flex items-center text-text hover:text-accent border-b border-line hover:border-accent pb-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                    >
+                      /resume.pdf
+                    </a>
+                  ),
+                },
+              ]}
+            />
 
             <div className="pt-4">
               <MarkerHighlight

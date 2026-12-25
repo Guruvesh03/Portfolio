@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import EditableField from './EditableField';
 
 export default function FieldPhoto({
@@ -7,6 +8,8 @@ export default function FieldPhoto({
   priority = false,
   className = '',
   showCaption = true,
+  captionOpacity,
+  shadowOpacity,
 }) {
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -14,56 +17,71 @@ export default function FieldPhoto({
 
   return (
     <figure className={`group flex flex-col ${className}`}>
-      <div
-        data-cursor="view"
-        className="relative w-full overflow-hidden bg-surface border border-line cursor-pointer focus-within:ring-1 focus-within:ring-accent"
-        style={{
-          aspectRatio,
-          backgroundImage: photo.blur ? `url("${photo.blur}")` : undefined,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-        onClick={onClick}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onClick?.();
-          }
-        }}
-        tabIndex={onClick ? 0 : undefined}
-        role={onClick ? 'button' : undefined}
-        aria-label={onClick ? `View photo: ${photo.caption}` : undefined}
-      >
-        {!hasError ? (
-          <img
-            src={photo.grid || photo.src}
-            srcSet={`${photo.grid || photo.src} 2000w, ${photo.src} ${photo.width}w`}
-            sizes="(min-width: 1024px) 33vw, 100vw"
-            alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
-            width={photo.width}
-            height={photo.height}
-            loading={priority ? 'eager' : 'lazy'}
-            decoding="async"
-            onLoad={() => setIsLoaded(true)}
-            onError={() => setHasError(true)}
-            className={`w-full h-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${
-              isLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
+      <div className="relative w-full">
+        {shadowOpacity !== undefined && (
+          <motion.div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              opacity: shadowOpacity,
+              boxShadow: '0 18px 42px rgba(0, 0, 0, 0.52)',
+            }}
           />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-surface text-center">
-            <span className="font-mono text-[11px] text-muted tracking-wider uppercase mb-1">
-              Field note
-            </span>
-            <span className="font-mono text-xs text-muted/60">
-              {photo.src.split('/').pop()}
-            </span>
-          </div>
         )}
+        <div
+          data-cursor="view"
+          className="relative z-10 w-full overflow-hidden bg-surface border border-line cursor-pointer focus-within:ring-1 focus-within:ring-accent"
+          style={{
+            aspectRatio,
+            backgroundImage: photo.blur ? `url("${photo.blur}")` : undefined,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+          onClick={onClick}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onClick?.();
+            }
+          }}
+          tabIndex={onClick ? 0 : undefined}
+          role={onClick ? 'button' : undefined}
+          aria-label={onClick ? `View photo: ${photo.caption}` : undefined}
+        >
+          {!hasError ? (
+            <img
+              src={photo.grid || photo.src}
+              srcSet={`${photo.grid || photo.src} 2000w, ${photo.src} ${photo.width}w`}
+              sizes="(min-width: 1024px) 33vw, 100vw"
+              alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
+              width={photo.width}
+              height={photo.height}
+              loading={priority ? 'eager' : 'lazy'}
+              decoding="async"
+              onLoad={() => setIsLoaded(true)}
+              onError={() => setHasError(true)}
+              className={`w-full h-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${
+                isLoaded ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-surface text-center">
+              <span className="font-mono text-[11px] text-muted tracking-wider uppercase mb-1">
+                Field note
+              </span>
+              <span className="font-mono text-xs text-muted/60">
+                {photo.src.split('/').pop()}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {showCaption && (
-        <figcaption className="mt-2.5 flex flex-col gap-1 font-mono text-xs text-muted transition-[color,filter] duration-300 group-hover:brightness-125 group-hover:text-text">
+        <motion.figcaption
+          style={captionOpacity !== undefined ? { opacity: captionOpacity } : undefined}
+          className="mt-2.5 flex flex-col gap-1 font-mono text-xs text-muted transition-[color,filter] duration-300 group-hover:brightness-125 group-hover:text-text"
+        >
           <div className="flex items-baseline justify-between gap-3">
             <div className="flex-1 truncate">
               <EditableField
@@ -83,7 +101,7 @@ export default function FieldPhoto({
               {photo.alt}
             </p>
           )}
-        </figcaption>
+        </motion.figcaption>
       )}
     </figure>
   );

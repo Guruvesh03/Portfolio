@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { projects } from '../data/projects';
 import { heroImage, portraitImage, photos } from '../data/photos';
 import EditableField from '../components/EditableField';
-import FieldPhoto from '../components/FieldPhoto';
+import FieldNoteStack from '../components/FieldNoteStack';
 import Lightbox from '../components/Lightbox';
 
 export default function Home({
@@ -587,10 +587,9 @@ export default function Home({
       </motion.section>
 
       {/* 5. FIELD NOTES / PHOTOGRAPHY (at the last second, before contact) */}
-      <motion.section
+      <section
         id="field-notes"
         aria-label="Field notes"
-        {...sectionFadeProps}
         className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
@@ -600,40 +599,11 @@ export default function Home({
             </h2>
           </div>
           <div className="md:col-span-9">
-            {/* Asymmetric layout of four photos */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
-              {/* Photo 1: Landscape (span 7) */}
-              <div className="sm:col-span-7">
-                <FieldPhoto
-                  photo={photos[0]}
-                  onClick={() => setLightboxIndex(0)}
-                />
-              </div>
-
-              {/* Photo 2: Portrait (span 5, offset) */}
-              <div className="sm:col-span-5 sm:pt-8">
-                <FieldPhoto
-                  photo={photos[1]}
-                  onClick={() => setLightboxIndex(1)}
-                />
-              </div>
-
-              {/* Photo 3: Landscape (span 5) */}
-              <div className="sm:col-span-5">
-                <FieldPhoto
-                  photo={photos[2]}
-                  onClick={() => setLightboxIndex(2)}
-                />
-              </div>
-
-              {/* Photo 4: 4:3 (span 7) */}
-              <div className="sm:col-span-7">
-                <FieldPhoto
-                  photo={photos[3]}
-                  onClick={() => setLightboxIndex(3)}
-                />
-              </div>
-            </div>
+            {/* Scroll-driven print stack of four photos */}
+            <FieldNoteStack
+              photos={photos.slice(0, 4)}
+              onSelectPhoto={setLightboxIndex}
+            />
 
             {/* Link to all field notes */}
             <div className="mt-8 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
@@ -649,7 +619,7 @@ export default function Home({
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* 6. CONTACT */}
       <motion.section

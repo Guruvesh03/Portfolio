@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { photos } from '../data/photos';
-import FieldPhoto from '../components/FieldPhoto';
+import FieldNoteStack from '../components/FieldNoteStack';
 import Lightbox from '../components/Lightbox';
 
 export default function Photography() {
@@ -51,17 +51,12 @@ export default function Photography() {
           </p>
         </header>
 
-        {/* Masonry Layout */}
-        <div className="columns-1 sm:columns-2 lg:columns-2 gap-8 space-y-8">
-          {photos.map((photo, index) => (
-            <div key={photo.src} className="break-inside-avoid">
-              <FieldPhoto
-                photo={photo}
-                onClick={() => setLightboxIndex(index)}
-              />
-            </div>
-          ))}
-        </div>
+        {/* Masonry Layout with automatic print stack */}
+        <FieldNoteStack
+          variant="photography"
+          photos={photos}
+          onSelectPhoto={setLightboxIndex}
+        />
       </motion.section>
 
       {/* Lightbox Modal */}

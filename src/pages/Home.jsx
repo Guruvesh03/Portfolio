@@ -592,8 +592,9 @@ export default function Home({
             </h2>
           </div>
           <div className="md:col-span-9">
-            {/* Scroll-driven print stack of four photos */}
+            {/* Automatic print stack of four photos */}
             <FieldNoteStack
+              variant="home"
               photos={photos.slice(0, 4)}
               onSelectPhoto={setLightboxIndex}
             />

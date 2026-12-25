@@ -29,6 +29,9 @@ export const photos = [
     alt: "Waterfall cascading down dark rocky cliff faces surrounded by green foliage",
     caption: "Randha Waterfall, near Bhandardara",
     year: "2026",
+    story: "During an industrial visit, our bus stopped near the main falls for a short break. I drifted a little away from the crowd and found this smaller drop instead. What held me there was the open green farmland spreading out above the dark rock.",
+    light: "Daylight, open sun on the upper grass",
+    lookCloser: "Two small figures stand under a tree on the grass ridge above the drop, giving scale to the dark rock face below.",
     teaser: true,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAgABgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAMBBAUC/8QAIRAAAgIBBAIDAAAAAAAAAAAAAQIAAxEEEiFBEyIUUXH/xAAYAQACAwAAAAAAAAAAAAAAAAACAwABBP/EABkRAAMBAQEAAAAAAAAAAAAAAAABAhEhMf/aAAwDAQACEQMRAD8AoeGnJ28Ykh9Nsw5P5ECzncvP2JX1mSQR3MsxvGLNM36OukMiwmXUrvXhVzCWolesiF6a5g2D3LJUWgLn2iVpFRDOeJ0L0+QpA9Y6Z7oTWejqC+nyvcIWMu9rQeIRFLWBp//Z"
   },
@@ -44,6 +47,9 @@ export const photos = [
     alt: "Tabby cat with green eyes looking outward through sunlit green tree leaves",
     caption: "Malegaon",
     year: "2025",
+    story: "She wandered close to home one day, and I stepped softly, half sure she would bolt at the first movement. Instead, she held her ground right inside the leaves. Calm and unbothered, she stayed long enough to look straight through the green and let me take the frame.",
+    light: "Direct sunlight filtering through leaves",
+    lookCloser: "Light passes right through the fur inside the cat's right ear, turning it warm orange against the green leaves.",
     teaser: true,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAgABgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAIDBQYE/8QAIhAAAgEEAgIDAQAAAAAAAAAAAQIDAAQFERIhMUETIiNR/8QAFwEBAQEBAAAAAAAAAAAAAAAAAQQAA//EABoRAAMBAAMAAAAAAAAAAAAAAAABAhEDITH/2gAMAwEAAhEDEQA/AOC1xn7FZBx1/amXGyLIwXtfRFNPkfmhLMNMB5FPicvxiMbLy76NTpzW4HoosGaMgjoeqKtLa7jIklmACj1RSoTM0ZqxeOUafxV1jsbCJSyn6mszi430GbxWss03AGjbRFcJjOQZ6ZHfY6RpuMLaU0VLfXU6RaCbYeCKKobQ4f/Z"
   },
@@ -59,6 +65,9 @@ export const photos = [
     alt: "City street bathed in warm sunrise light with dust haze filtering through tree branches",
     caption: "Mhasrul, Nashik",
     year: "2025",
+    story: "Winter mornings near college usually give me a good excuse to stay indoors. This one pulled me outside anyway. Before traffic woke the road up, the fog sat low behind the trees and turned an ordinary, busy street into something quiet and slow.",
+    light: "Low winter morning sun through fog",
+    lookCloser: "A single lamppost shadow runs straight down the near lane toward the camera, splitting the bright road in two.",
     teaser: true,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAgABgDASIAAhEBAxEB/8QAGQAAAwADAAAAAAAAAAAAAAAAAAUGAwQH/8QAIhAAAgEEAQQDAAAAAAAAAAAAAQIAAwQFERIGExQhIkFR/8QAGAEAAgMAAAAAAAAAAAAAAAAAAgMAAQT/xAAZEQADAQEBAAAAAAAAAAAAAAAAAQIRITH/2gAMAwEAAhEDEQA/AJ+ncuh5Ax9jOpWQpTrLyAPqSYcrMiuQQZYOHUb2qLrHq4bQYfUJHUs3deEtJNev2EgQmssdVuqvDWpVW2As0tCtZh3CIvx3JanJhomO+xTrrz7hB1M9330bM8Jq9tfGJVT6BhNzI2lRN7+SwjppNC3L0//Z"
   },
@@ -74,6 +83,9 @@ export const photos = [
     alt: "Close-up of a blooming red rose flower with detailed petals",
     caption: "Nashik",
     year: "2026",
+    story: "I did not want to pluck it or even brush a petal. Getting in close without touching felt like the only fair way to look at it. The photograph was just a way to keep the flower where it belonged and still spend time with it later.",
+    light: "Hard direct sunlight against dark shadow",
+    lookCloser: "Two upright inner petals carry tiny darkened tips, and there is a small nick near the lower-left fold.",
     teaser: true,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAgABgDASIAAhEBAxEB/8QAGQAAAwEBAQAAAAAAAAAAAAAAAAMEAgUG/8QAHxAAAgIDAAIDAAAAAAAAAAAAAAECEQMSIQQTMVFh/8QAFQEBAQAAAAAAAAAAAAAAAAAAAgT/xAAcEQACAgIDAAAAAAAAAAAAAAABAgARAwQSEyL/2gAMAwEAAhEDEQA/APGPEYyYaXCtJNv6D18/AcpYuqzC5zqp9Afnx6O18AIG5M6lDRlEMm0mrGqTfKIYtXbfBkc+l0+AKy/HsgL6m/IyR01roE2SbnK2AgKkebJ2Pc//2Q=="
   },
@@ -89,6 +101,9 @@ export const photos = [
     alt: "Silhouette of trees and rooftops against an orange and dark sunset sky with utility power lines",
     caption: "Malegaon",
     year: "2025",
+    story: "Summer vacations at the farm always give me slow evenings worth watching. I took this from the farm as the sky went orange behind the rooftops, wires, and trees. Everything below fell into pure black, keeping only the outline.",
+    light: "Summer sunset, warm low sky",
+    lookCloser: "One tiny pinpoint of light sits directly beneath the base of the tree trunk in the otherwise solid black foreground.",
     teaser: false,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAPABgDASIAAhEBAxEB/8QAFwAAAwEAAAAAAAAAAAAAAAAAAAMEBf/EAB0QAAEFAQADAAAAAAAAAAAAAAABAgMEEQUGIUH/xAAUAQEAAAAAAAAAAAAAAAAAAAAE/8QAGxEAAgIDAQAAAAAAAAAAAAAAAAECAxIhIjH/2gAMAwEAAhEDEQA/AFS8gyOjVZUTZPpC7yC65fbyWz0Z7SZKug64XJ9CJyra16OekLk1HAZ6u0BWIc//2Q=="
   },
@@ -104,6 +119,9 @@ export const photos = [
     alt: "Carved stone towers and entrance of the ancient Gondeshwar temple complex under a clear blue sky",
     caption: "Sinnar, Nashik",
     year: "2025",
+    story: "We went out to Sinnar just for a casual visit, not expecting to stay very long. Standing in front of one of India's oldest surviving temple complexes changed that quickly. I came looking for a fun afternoon and ended up losing track of time reading the carved stone.",
+    light: "Clear open daylight",
+    lookCloser: "Two visitors stand inside the shadowed left pavilion, dwarfed by the carved stone tower and its flag to their right.",
     teaser: false,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAASABgDASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAAIDBAX/xAAjEAACAgEDAwUAAAAAAAAAAAABAgADBBEiMQUhQRITFFGR/8QAFwEBAQEBAAAAAAAAAAAAAAAABQIAA//EABoRAAIDAQEAAAAAAAAAAAAAAAABAgMEEUH/2gAMAwEAAhEDEQA/AJKk2HUmaLW32YyMmtLLFA44MwxepMG3rsHmJvdWnxBCx2yXWzsrVg401iYHq9ZylVF2+TEl64M0cdnCM1R6+BIRV+K/YfkRA/Rn08+oD3h2HMRE6og//9k="
   },
@@ -119,6 +137,9 @@ export const photos = [
     alt: "Close-up of a yellow wild daisy flower in sunlight",
     caption: "Malegaon",
     year: "2025",
+    story: "Nobody planted this one or watered it, yet there it was, holding its own beside tangled grass and dry twigs. Garden flowers get all the attention, though a wild bloom has probably fought harder just to open. It felt worth stopping for something small that almost goes unnoticed.",
+    light: "Soft daylight against blurred brush",
+    lookCloser: "A tiny dark speck rests on the tip of the far-right petal, while the center florets spiral tightly inward.",
     teaser: false,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAgABgDASIAAhEBAxEB/8QAGgAAAgIDAAAAAAAAAAAAAAAAAAMEBQECBv/EAB8QAAICAQUBAQAAAAAAAAAAAAECAAMRBAUSITEjUf/EABYBAQEBAAAAAAAAAAAAAAAAAAMCBf/EABsRAQACAwEBAAAAAAAAAAAAAAEAAgMREgQh/9oADAMBAAIRAxEAPwBbuMgZmthI6XuC0m6zikk17eQpC2fT8mffLSjqzL5WV6sVJ5HDQmLgUtYXLhhCII/ZO2M2zXDTX/UZEtV1+kw1wPc55wrWe+xT1sVPDyDl8tMtumWWQknctabr2YDr9hIwqIALHIhHqVqaIaz/2Q=="
   },
@@ -134,6 +155,9 @@ export const photos = [
     alt: "Calm river winding between green forested hills under a blue sky",
     caption: "Bhandardara",
     year: "2026",
+    story: "From a bench near Bhandardara, I just sat and watched the water curve away between the green banks. Nothing dramatic was happening — no rush, no noise worth mentioning. I took the frame simply to remember how quiet that pause felt.",
+    light: "Open sky, scattered pale clouds",
+    lookCloser: "A pale band of bare rock marks the waterline along the far green bank, tracing the curve before the bend disappears.",
     teaser: false,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAgABgDASIAAhEBAxEB/8QAGAAAAwEBAAAAAAAAAAAAAAAAAAQFBgH/xAAjEAACAgEDAwUAAAAAAAAAAAABAgADBBESEwUUQRUhIzFR/8QAGAEAAwEBAAAAAAAAAAAAAAAAAAQFAQL/xAAaEQEAAwEBAQAAAAAAAAAAAAABAAITAyEx/9oADAMBAAIRAxEAPwCiKZ0UxlGqezYrAt+RkY4lDUiObJ/FCUDUo+4Q0IZswrdUtoyORD7yvj9by2QMyHQ+Zlg53jcPM0tOXX26IVGmkn86KeMZtYH2N+q5DrqAIRF+Mj4ztMJjTsP2dFubP//Z"
   },
@@ -149,6 +173,9 @@ export const photos = [
     alt: "Green hill ridge with a footpath leading toward a dramatic stormy sky",
     caption: "Ramsej Fort, Nashik",
     year: "2026",
+    story: "Ramsej is an easy monsoon trek close to Nashik, though the sky had other ideas that day. Clouds closed in shortly after I started, and rain followed before the trail flattened out. Reaching the top felt earned, with the dark ridge opening across the wet valley below.",
+    light: "Heavy monsoon overcast after rain",
+    lookCloser: "The wet curve of the footpath catches the grey sky above, drawing the eye toward the flat-topped ridge ahead.",
     teaser: false,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAgABgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAQBAwUG/8QAHRAAAgMBAQADAAAAAAAAAAAAAQIAAxEEMSEiYf/EABcBAAMBAAAAAAAAAAAAAAAAAAABAgP/xAAXEQEAAwAAAAAAAAAAAAAAAAAAARES/9oADAMBAAIRAxEAPwDnUqc+CQ9bKfsDHOOxgfBHrWrsrxkGy0MBl+ITQv5kK6GAMIgzk6ivhknrs3SxyLKwMC0z1Ipa3W5OHYSgn8hDUnT/2Q=="
   },
@@ -164,6 +191,9 @@ export const photos = [
     alt: "Portrait of a striped cat looking directly at the camera through foliage",
     caption: "Malegaon",
     year: "2025",
+    story: "Same stray cat from the earlier frame, this time perched out on the ledge instead of tucked inside the leaves. She still held that easy calm, leaning forward to look right back at me. Meeting an animal that trusts the stillness enough to stay never really gets old.",
+    light: "Dappled sunlight along the ledge",
+    lookCloser: "Bright curved whiskers stand out clearly across the dark shadowed fur on the right side of the cat's chest.",
     teaser: false,
     blur: "data:image/jpeg;base64,/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAgABgDASIAAhEBAxEB/8QAGgAAAgIDAAAAAAAAAAAAAAAAAAUBAgQGB//EAB8QAAEEAgMBAQAAAAAAAAAAAAIAAQMEERIFEzFBcf/EABcBAAMBAAAAAAAAAAAAAAAAAAABAwL/xAAZEQEBAAMBAAAAAAAAAAAAAAAAAQIRITH/2gAMAwEAAhEDEQA/AEsfHhUHeb34ypNYiKB+wcl8TvmOP7p9mL8wk9yi8UePcKU6NUlMxdyZ0K4RbzNgcoW4HRZRCSsJC2XSjlAzXJxwxu3izKBTTVx2LVn+KbFHt22fLY9UtWXh5b9jW+FqOV4ezGHdCcw0HiMTj8b4hUOP/9k="
   }

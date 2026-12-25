@@ -243,6 +243,9 @@ async function main() {
       alt: 'Waterfall cascading down dark rocky cliff faces surrounded by green foliage',
       caption: 'Randha Waterfall, near Bhandardara',
       year: '2026',
+      story: 'During an industrial visit, our bus stopped near the main falls for a short break. I drifted a little away from the crowd and found this smaller drop instead. What held me there was the open green farmland spreading out above the dark rock.',
+      light: 'Daylight, open sun on the upper grass',
+      lookCloser: 'Two small figures stand under a tree on the grass ridge above the drop, giving scale to the dark rock face below.',
       teaser: true,
     },
     {
@@ -252,6 +255,9 @@ async function main() {
       alt: 'Tabby cat with green eyes looking outward through sunlit green tree leaves',
       caption: 'Malegaon',
       year: '2025',
+      story: 'She wandered close to home one day, and I stepped softly, half sure she would bolt at the first movement. Instead, she held her ground right inside the leaves. Calm and unbothered, she stayed long enough to look straight through the green and let me take the frame.',
+      light: 'Direct sunlight filtering through leaves',
+      lookCloser: "Light passes right through the fur inside the cat's right ear, turning it warm orange against the green leaves.",
       teaser: true,
     },
     {
@@ -261,6 +267,9 @@ async function main() {
       alt: 'City street bathed in warm sunrise light with dust haze filtering through tree branches',
       caption: 'Mhasrul, Nashik',
       year: '2025',
+      story: 'Winter mornings near college usually give me a good excuse to stay indoors. This one pulled me outside anyway. Before traffic woke the road up, the fog sat low behind the trees and turned an ordinary, busy street into something quiet and slow.',
+      light: 'Low winter morning sun through fog',
+      lookCloser: 'A single lamppost shadow runs straight down the near lane toward the camera, splitting the bright road in two.',
       teaser: true,
     },
     {
@@ -270,6 +279,9 @@ async function main() {
       alt: 'Close-up of a blooming red rose flower with detailed petals',
       caption: 'Nashik',
       year: '2026',
+      story: 'I did not want to pluck it or even brush a petal. Getting in close without touching felt like the only fair way to look at it. The photograph was just a way to keep the flower where it belonged and still spend time with it later.',
+      light: 'Hard direct sunlight against dark shadow',
+      lookCloser: 'Two upright inner petals carry tiny darkened tips, and there is a small nick near the lower-left fold.',
       teaser: true,
     },
     {
@@ -279,6 +291,9 @@ async function main() {
       alt: 'Silhouette of trees and rooftops against an orange and dark sunset sky with utility power lines',
       caption: 'Malegaon',
       year: '2025',
+      story: 'Summer vacations at the farm always give me slow evenings worth watching. I took this from the farm as the sky went orange behind the rooftops, wires, and trees. Everything below fell into pure black, keeping only the outline.',
+      light: 'Summer sunset, warm low sky',
+      lookCloser: 'One tiny pinpoint of light sits directly beneath the base of the tree trunk in the otherwise solid black foreground.',
       teaser: false,
     },
     {
@@ -288,6 +303,9 @@ async function main() {
       alt: 'Carved stone towers and entrance of the ancient Gondeshwar temple complex under a clear blue sky',
       caption: 'Sinnar, Nashik',
       year: '2025',
+      story: "We went out to Sinnar just for a casual visit, not expecting to stay very long. Standing in front of one of India's oldest surviving temple complexes changed that quickly. I came looking for a fun afternoon and ended up losing track of time reading the carved stone.",
+      light: 'Clear open daylight',
+      lookCloser: 'Two visitors stand inside the shadowed left pavilion, dwarfed by the carved stone tower and its flag to their right.',
       teaser: false,
     },
     {
@@ -297,6 +315,9 @@ async function main() {
       alt: 'Close-up of a yellow wild daisy flower in sunlight',
       caption: 'Malegaon',
       year: '2025',
+      story: 'Nobody planted this one or watered it, yet there it was, holding its own beside tangled grass and dry twigs. Garden flowers get all the attention, though a wild bloom has probably fought harder just to open. It felt worth stopping for something small that almost goes unnoticed.',
+      light: 'Soft daylight against blurred brush',
+      lookCloser: 'A tiny dark speck rests on the tip of the far-right petal, while the center florets spiral tightly inward.',
       teaser: false,
     },
     {
@@ -306,6 +327,9 @@ async function main() {
       alt: 'Calm river winding between green forested hills under a blue sky',
       caption: 'Bhandardara',
       year: '2026',
+      story: 'From a bench near Bhandardara, I just sat and watched the water curve away between the green banks. Nothing dramatic was happening — no rush, no noise worth mentioning. I took the frame simply to remember how quiet that pause felt.',
+      light: 'Open sky, scattered pale clouds',
+      lookCloser: 'A pale band of bare rock marks the waterline along the far green bank, tracing the curve before the bend disappears.',
       teaser: false,
     },
     {
@@ -315,6 +339,9 @@ async function main() {
       alt: 'Green hill ridge with a footpath leading toward a dramatic stormy sky',
       caption: 'Ramsej Fort, Nashik',
       year: '2026',
+      story: 'Ramsej is an easy monsoon trek close to Nashik, though the sky had other ideas that day. Clouds closed in shortly after I started, and rain followed before the trail flattened out. Reaching the top felt earned, with the dark ridge opening across the wet valley below.',
+      light: 'Heavy monsoon overcast after rain',
+      lookCloser: 'The wet curve of the footpath catches the grey sky above, drawing the eye toward the flat-topped ridge ahead.',
       teaser: false,
     },
     {
@@ -324,6 +351,9 @@ async function main() {
       alt: 'Portrait of a striped cat looking directly at the camera through foliage',
       caption: 'Malegaon',
       year: '2025',
+      story: 'Same stray cat from the earlier frame, this time perched out on the ledge instead of tucked inside the leaves. She still held that easy calm, leaning forward to look right back at me. Meeting an animal that trusts the stillness enough to stay never really gets old.',
+      light: 'Dappled sunlight along the ledge',
+      lookCloser: "Bright curved whiskers stand out clearly across the dark shadowed fur on the right side of the cat's chest.",
       teaser: false,
     },
   ];
@@ -341,6 +371,7 @@ async function main() {
         ...p,
         ...(def?.story ? { story: def.story } : {}),
         ...(def?.light ? { light: def.light } : {}),
+        ...(def?.lookCloser ? { lookCloser: def.lookCloser } : {}),
       };
     });
     console.log(
@@ -383,6 +414,7 @@ ${processedPhotos
     const optionalLines = [
       p.story ? `    story: ${JSON.stringify(p.story)},` : null,
       p.light ? `    light: ${JSON.stringify(p.light)},` : null,
+      p.lookCloser ? `    lookCloser: ${JSON.stringify(p.lookCloser)},` : null,
     ]
       .filter(Boolean)
       .join('\n');

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import EditableField from './EditableField';
 
 export default function Lightbox({
   photos,
@@ -148,21 +147,40 @@ export default function Lightbox({
             </button>
           </div>
 
-          {/* Bottom Bar: Caption, Year & Visual Description */}
-          <div className="max-w-5xl w-full mx-auto pt-4 border-t border-line flex flex-col gap-1.5 font-mono text-xs">
-            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
-              <div className="text-text text-sm">
-                <EditableField value={currentPhoto.caption} />
+          {/* Bottom Bar: Title, Place & Year, Story, Light & Look closer */}
+          <div className="max-w-5xl w-full mx-auto pt-4 border-t border-line max-h-[26vh] overflow-y-auto flex flex-col gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
+              <div className="font-serif text-lg text-text leading-tight">
+                {currentPhoto.title}
               </div>
-              <div className="text-muted">
-                <EditableField value={currentPhoto.year} />
+              <div className="font-mono text-xs text-muted">
+                {[currentPhoto.caption, currentPhoto.year].filter(Boolean).join(' · ')}
               </div>
             </div>
-            {currentPhoto.alt && !currentPhoto.alt.startsWith('[EDIT') && (
-              <p className="font-sans text-xs text-muted/90 leading-relaxed max-w-3xl">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-muted/60 mr-2">Visual record:</span>
-                {currentPhoto.alt}
+            {currentPhoto.story && (
+              <p className="font-sans text-sm text-text/90 leading-relaxed font-light max-w-[60ch]">
+                {currentPhoto.story}
               </p>
+            )}
+            {(currentPhoto.light || currentPhoto.lookCloser) && (
+              <div className="flex flex-col sm:flex-row sm:items-baseline gap-x-6 gap-y-1 pt-1 text-xs">
+                {currentPhoto.light && (
+                  <p className="text-muted">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted/70 mr-2">
+                      Light:
+                    </span>
+                    <span className="font-sans text-text/80">{currentPhoto.light}</span>
+                  </p>
+                )}
+                {currentPhoto.lookCloser && (
+                  <p className="text-muted">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted/70 mr-2">
+                      Look closer:
+                    </span>
+                    <span className="font-sans text-text/80">{currentPhoto.lookCloser}</span>
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </motion.div>

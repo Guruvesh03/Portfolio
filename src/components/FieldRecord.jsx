@@ -3,40 +3,19 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion
 import EditableField from './EditableField';
 import InkTitle from './InkTitle';
 
-function MaskedRow({ label, value, scrollYProgress, start, end, reducedMotion, borderTop = true }) {
+function MaskedBlock({ children, scrollYProgress, start, end, reducedMotion, className = '' }) {
   const y = useTransform(scrollYProgress, [start, end], [14, 0]);
   const opacity = useTransform(scrollYProgress, [start, end], [0, 1]);
 
   return (
-    <div className={`${borderTop ? 'border-t border-line/70 pt-3' : ''} pb-3`}>
-      <div className="overflow-hidden">
-        {reducedMotion ? (
-          <div className="flex flex-col gap-1">
-            <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em]">
-              {label}
-            </span>
-            <EditableField
-              as="span"
-              value={value}
-              className="font-sans text-sm sm:text-[15px] text-text/90 leading-relaxed select-text"
-            />
-          </div>
-        ) : (
-          <motion.div
-            style={{ y, opacity, willChange: 'transform, opacity' }}
-            className="flex flex-col gap-1"
-          >
-            <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em]">
-              {label}
-            </span>
-            <EditableField
-              as="span"
-              value={value}
-              className="font-sans text-sm sm:text-[15px] text-text/90 leading-relaxed select-text"
-            />
-          </motion.div>
-        )}
-      </div>
+    <div className={`overflow-hidden ${className}`}>
+      {reducedMotion ? (
+        <div>{children}</div>
+      ) : (
+        <motion.div style={{ y, opacity, willChange: 'transform, opacity' }}>
+          {children}
+        </motion.div>
+      )}
     </div>
   );
 }
@@ -51,30 +30,27 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
   });
 
   // 1. Title inks in left to right (first half of 85% -> 50%)
-  const titleProgress = useTransform(scrollYProgress, [0, 0.5], [0, 1]);
+  const titleProgress = useTransform(scrollYProgress, [0, 0.45], [0, 1]);
   // 2. Hairline draws across
-  const lineScaleX = useTransform(scrollYProgress, [0.22, 0.62], [0, 1]);
+  const lineScaleX = useTransform(scrollYProgress, [0.18, 0.52], [0, 1]);
 
-  // Show only filled fields — never invent text
-  const rows = [
-    photo.caption ? { key: 'place', label: 'Place', value: photo.caption } : null,
-    photo.year ? { key: 'year', label: 'Year', value: photo.year } : null,
-    photo.light ? { key: 'light', label: 'Light', value: photo.light } : null,
-    photo.story ? { key: 'story', label: 'Story', value: photo.story } : null,
+  const placeAndYear = [photo.caption, photo.year].filter(Boolean).join(' · ');
+
+  // Strict display order: title, place and year, story, light, "Look closer"
+  const sections = [
+    placeAndYear ? { key: 'meta', type: 'meta', value: placeAndYear } : null,
+    photo.story ? { key: 'story', type: 'story', value: photo.story } : null,
+    photo.light ? { key: 'light', type: 'field', label: 'Light', value: photo.light } : null,
+    photo.lookCloser
+      ? { key: 'lookCloser', type: 'field', label: 'Look closer', value: photo.lookCloser }
+      : null,
   ].filter(Boolean);
 
-  // 3. Rows rise 14px from a mask, one after another within 0.38 -> 1.0
-  const rowWindowStart = 0.38;
-  const rowSpan = 0.62;
-  const step = rows.length > 0 ? rowSpan / rows.length : rowSpan;
+  const rowWindowStart = 0.28;
+  const rowSpan = 0.72;
+  const step = sections.length > 0 ? rowSpan / sections.length : rowSpan;
 
   const isBelow = layout === 'below';
-  const belowGridCols =
-    rows.length >= 4
-      ? 'sm:grid-cols-2 lg:grid-cols-4'
-      : rows.length === 3
-      ? 'sm:grid-cols-3'
-      : 'sm:grid-cols-2';
 
   return (
     <div ref={recordRef} className={`w-full select-text ${className}`}>
@@ -94,7 +70,7 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
       </div>
 
       {/* Drawing 1px hairline */}
-      <div aria-hidden="true" className="relative h-[1px] w-full overflow-hidden mb-3">
+      <div aria-hidden="true" className="relative h-[1px] w-full overflow-hidden mb-4">
         {reducedMotion ? (
           <span className="block w-full h-full bg-muted/45" />
         ) : (
@@ -105,29 +81,109 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
         )}
       </div>
 
-      {/* Metadata rows (only filled fields) */}
-      {rows.length > 0 && (
-        <div
-          className={
-            isBelow
-              ? `grid grid-cols-1 ${belowGridCols} gap-x-8 gap-y-2`
-              : 'flex flex-col'
-          }
-        >
-          {rows.map((row, idx) => {
-            const start = Math.min(0.92, rowWindowStart + idx * step * 0.72);
-            const end = Math.min(1, start + Math.max(0.22, step * 0.9));
+      {/* Ordered record sections (empty fields omitted) */}
+      {isBelow ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-4 items-start">
+          {/* Left column: place/year + story (max ~60ch) */}
+          <div className="lg:col-span-7 space-y-4 min-w-0">
+            {sections
+              .filter((s) => s.type === 'meta' || s.type === 'story')
+              .map((sec) => {
+                const idx = sections.indexOf(sec);
+                const start = Math.min(0.88, rowWindowStart + idx * step * 0.72);
+                const end = Math.min(1, start + Math.max(0.2, step * 0.9));
+
+                return (
+                  <MaskedBlock
+                    key={sec.key}
+                    scrollYProgress={scrollYProgress}
+                    start={start}
+                    end={end}
+                    reducedMotion={reducedMotion}
+                  >
+                    {sec.type === 'meta' ? (
+                      <p className="font-mono text-xs text-muted tracking-wider">
+                        <EditableField value={sec.value} />
+                      </p>
+                    ) : (
+                      <p className="font-sans text-[15px] sm:text-base text-text/90 leading-relaxed font-light max-w-[60ch]">
+                        {sec.value}
+                      </p>
+                    )}
+                  </MaskedBlock>
+                );
+              })}
+          </div>
+
+          {/* Right column: light + look closer */}
+          <div className="lg:col-span-5 flex flex-col min-w-0">
+            {sections
+              .filter((s) => s.type === 'field')
+              .map((sec, fIdx) => {
+                const idx = sections.indexOf(sec);
+                const start = Math.min(0.88, rowWindowStart + idx * step * 0.72);
+                const end = Math.min(1, start + Math.max(0.2, step * 0.9));
+
+                return (
+                  <div
+                    key={sec.key}
+                    className={`${fIdx > 0 ? 'border-t border-line/70 pt-3' : 'lg:pt-0 pt-3 border-t border-line/70 lg:border-t-0'} pb-3`}
+                  >
+                    <MaskedBlock
+                      scrollYProgress={scrollYProgress}
+                      start={start}
+                      end={end}
+                      reducedMotion={reducedMotion}
+                    >
+                      <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em] block mb-1">
+                        {sec.label}
+                      </span>
+                      <p className="font-sans text-sm sm:text-[15px] text-text/85 leading-relaxed font-light max-w-[60ch]">
+                        {sec.value}
+                      </p>
+                    </MaskedBlock>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col">
+          {sections.map((sec, idx) => {
+            const start = Math.min(0.88, rowWindowStart + idx * step * 0.72);
+            const end = Math.min(1, start + Math.max(0.2, step * 0.9));
+
             return (
-              <MaskedRow
-                key={row.key}
-                label={row.label}
-                value={row.value}
-                scrollYProgress={scrollYProgress}
-                start={start}
-                end={end}
-                reducedMotion={reducedMotion}
-                borderTop={!isBelow && idx > 0}
-              />
+              <div
+                key={sec.key}
+                className={`${idx > 0 ? 'border-t border-line/70 pt-3.5' : ''} pb-3.5`}
+              >
+                <MaskedBlock
+                  scrollYProgress={scrollYProgress}
+                  start={start}
+                  end={end}
+                  reducedMotion={reducedMotion}
+                >
+                  {sec.type === 'meta' ? (
+                    <p className="font-mono text-xs text-muted tracking-wider">
+                      <EditableField value={sec.value} />
+                    </p>
+                  ) : sec.type === 'story' ? (
+                    <p className="font-sans text-[15px] sm:text-base text-text/90 leading-relaxed font-light max-w-[60ch]">
+                      {sec.value}
+                    </p>
+                  ) : (
+                    <>
+                      <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em] block mb-1">
+                        {sec.label}
+                      </span>
+                      <p className="font-sans text-sm sm:text-[15px] text-text/85 leading-relaxed font-light max-w-[60ch]">
+                        {sec.value}
+                      </p>
+                    </>
+                  )}
+                </MaskedBlock>
+              </div>
             );
           })}
         </div>

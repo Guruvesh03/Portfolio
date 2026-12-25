@@ -49,7 +49,9 @@ export default function Home({
         {/* Photo band: full-width, desktop 55svh (min 320px), mobile 60svh */}
         <div
           ref={heroBandRef}
-          className="relative w-full h-[60svh] md:h-[55svh] min-h-[320px] overflow-hidden bg-surface"
+          className={`relative w-full h-[60svh] md:h-[55svh] min-h-[320px] overflow-hidden ${
+            introActive ? 'bg-bg' : 'bg-surface'
+          }`}
         >
           {!heroImgFailed ? (
             <img
@@ -64,6 +66,7 @@ export default function Home({
               className="w-full h-full object-cover"
               style={{
                 objectPosition: 'var(--hero-pos, var(--hero-pos-desktop))',
+                opacity: introActive ? 0 : 1,
               }}
             />
           ) : (

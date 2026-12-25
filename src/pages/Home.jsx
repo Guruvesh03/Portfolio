@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { projects } from '../data/projects';
 import { heroImage, portraitImage, photos } from '../data/photos';
-import EditableField from '../components/EditableField';
 import ChapterHeading from '../components/ChapterHeading';
 import CopyEmailControl from '../components/CopyEmailControl';
 import FieldNoteStack from '../components/FieldNoteStack';
-import InkTitle from '../components/InkTitle';
 import Lightbox from '../components/Lightbox';
+import WorkShowcase from '../components/WorkShowcase';
 
 export default function Home({
   heroHeadingRef,
@@ -21,21 +20,10 @@ export default function Home({
   introSkipped = false,
   heroHiddenByMark = false,
 }) {
-  const [expandedId, setExpandedId] = useState(null);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [portraitImgFailed, setPortraitImgFailed] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const reducedMotion = useReducedMotion();
-
-  const toggleProject = (id) => {
-    setExpandedId((prev) => (prev === id ? null : id));
-  };
-
-  const notifyLayoutChange = () => {
-    window.dispatchEvent(new Event('resize'));
-  };
-
-  const unfoldEase = [0.2, 0.7, 0.2, 1];
 
   return (
     <main id="main-content" className="w-full">
@@ -294,336 +282,22 @@ export default function Home({
         </div>
       </section>
 
-      {/* 3. SELECTED WORK (followed by the projects) */}
+      {/* 3. SELECTED WORK (featured alternating cards + 3-card row + case view) */}
       <section
         id="work"
         aria-label="Selected work"
         className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
       >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
-          <div className="md:col-span-3">
-            <ChapterHeading from="02" to="03" label="selected work" />
-          </div>
-          <div className="md:col-span-9">
-            <div className="divide-y divide-line border-t border-b border-line">
-              {projects.map((item) => {
-                const isExpanded = expandedId === item.id;
-                const isFeatured = item.featured !== false;
-
-                // Non-featured compact row
-                if (!isFeatured) {
-                  return (
-                    <article key={item.id} className="py-6 transition-colors">
-                      <div
-                        data-cursor="view"
-                        className="flex flex-col md:flex-row md:items-baseline justify-between gap-4 group transition-transform duration-300 ease-out motion-safe:hover:translate-x-1.5"
-                      >
-                        <div className="space-y-2 max-w-3xl">
-                          <div className="flex items-center gap-3 flex-wrap">
-                            <span className="font-mono text-xs text-accent">
-                              {item.number}
-                            </span>
-                            {/* Title with ink fill & drawing accent underline */}
-                            <div className="relative inline-block">
-                              <InkTitle className="font-serif text-xl md:text-2xl font-normal pb-0.5">
-                                {item.title}
-                              </InkTitle>
-                              <span
-                                className="absolute left-0 bottom-0 w-full h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 pointer-events-none"
-                                aria-hidden="true"
-                              />
-                            </div>
-                            {item.status && (
-                              <EditableField
-                                value={item.status}
-                                className="text-[11px] uppercase tracking-wider font-mono text-muted border border-line px-2 py-0.5"
-                              />
-                            )}
-                            <div className="hidden sm:flex items-center gap-2 font-mono text-xs text-muted/70">
-                              {item.stack.map((st) => (
-                                <span key={st}>{st}</span>
-                              ))}
-                            </div>
-                          </div>
-                          <p className="font-sans text-sm text-muted leading-relaxed">
-                            {item.description}
-                          </p>
-                        </div>
-
-                        {item.links && item.links.length > 0 && (
-                          <div className="flex items-center gap-4 font-mono text-xs self-start md:self-center shrink-0">
-                            {item.links.map((link) => (
-                              <a
-                                key={link.label}
-                                href={link.href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="min-h-[44px] inline-flex items-center text-text hover:text-accent border-b border-accent pb-0.5 transition-colors focus-visible:outline-none"
-                              >
-                                <span>{link.label}</span>
-                                <span aria-hidden="true">&rarr;</span>
-                              </a>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Optional Note Field */}
-                      {item.note && (
-                        <p className="font-mono text-xs text-muted/80 mt-2.5">
-                          <EditableField value={item.note} />
-                        </p>
-                      )}
-                    </article>
-                  );
-                }
-
-                return (
-                  <article key={item.id} className="py-8 transition-colors">
-                    {/* Expandable Row */}
-                    <button
-                      type="button"
-                      data-cursor="view"
-                      onClick={() => toggleProject(item.id)}
-                      aria-expanded={isExpanded}
-                      aria-controls={`case-study-${item.id}`}
-                      className="w-full min-h-[44px] text-left flex flex-col md:flex-row md:items-baseline justify-between gap-4 group focus-visible:outline-none transition-transform duration-300 ease-out motion-safe:group-hover:translate-x-2"
-                    >
-                      <div className="space-y-2 max-w-2xl transition-transform duration-300 ease-out motion-safe:group-hover:translate-x-1.5">
-                        <div className="flex items-center gap-3 flex-wrap">
-                          <span className="font-mono text-xs text-accent">
-                            {item.number}
-                          </span>
-                          {/* Title with ink fill & drawing accent underline */}
-                          <div className="relative inline-block">
-                            <InkTitle className="font-serif text-2xl md:text-3xl font-normal pb-0.5">
-                              {item.title}
-                            </InkTitle>
-                            <span
-                              className="absolute left-0 bottom-0 w-full h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 pointer-events-none"
-                              aria-hidden="true"
-                            />
-                          </div>
-                          {item.status && (
-                            <EditableField
-                              value={item.status}
-                              className="text-[11px] uppercase tracking-wider font-mono text-muted border border-line px-2 py-0.5"
-                            />
-                          )}
-                        </div>
-                        <p className="font-sans text-sm md:text-base text-muted leading-relaxed">
-                          {item.description}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-4 self-start md:self-center font-mono text-xs text-muted">
-                        <div className="hidden lg:flex items-center gap-2">
-                          {item.stack.slice(0, 3).map((st) => (
-                            <span key={st} className="text-muted/70">
-                              {st}
-                            </span>
-                          ))}
-                        </div>
-                        <span className="text-text group-hover:text-accent">
-                          {isExpanded ? '[ − close ]' : '[ + details ]'}
-                        </span>
-                      </div>
-                    </button>
-
-                    {/* Optional Note Field for featured rows */}
-                    {item.note && (
-                      <p className="font-mono text-xs text-muted/80 mt-2.5">
-                        <EditableField value={item.note} />
-                      </p>
-                    )}
-
-                    {/* In-page Case-study Panel (Unfold animation) */}
-                    <AnimatePresence initial={false}>
-                      {isExpanded && (
-                        <motion.div
-                          key={`case-study-${item.id}`}
-                          id={`case-study-${item.id}`}
-                          initial={reducedMotion ? false : { height: 0, opacity: 0 }}
-                          animate={{
-                            height: 'auto',
-                            opacity: 1,
-                            transition: reducedMotion
-                              ? { duration: 0 }
-                              : {
-                                  height: { duration: 0.55, ease: unfoldEase },
-                                  opacity: { duration: 0.35, ease: unfoldEase },
-                                },
-                          }}
-                          exit={
-                            reducedMotion
-                              ? { height: 0, opacity: 0, transition: { duration: 0 } }
-                              : {
-                                  height: 0,
-                                  opacity: 0,
-                                  transition: {
-                                    height: { duration: 0.35, ease: unfoldEase },
-                                    opacity: { duration: 0.22, ease: unfoldEase },
-                                  },
-                                }
-                          }
-                          onAnimationComplete={notifyLayoutChange}
-                          className="overflow-hidden"
-                        >
-                          <div className="mt-8 pt-6 relative space-y-6 text-sm">
-                            {/* Drawing 1px hairline (left to right in 0.6s) */}
-                            <motion.span
-                              aria-hidden="true"
-                              className="absolute top-0 left-0 right-0 h-[1px] bg-line/80 origin-left"
-                              initial={reducedMotion ? false : { scaleX: 0 }}
-                              animate={{
-                                scaleX: 1,
-                                transition: reducedMotion
-                                  ? { duration: 0 }
-                                  : { duration: 0.6, ease: unfoldEase },
-                              }}
-                              exit={
-                                reducedMotion
-                                  ? { scaleX: 0, transition: { duration: 0 } }
-                                  : { scaleX: 0, transition: { duration: 0.28, ease: unfoldEase } }
-                              }
-                            />
-
-                            {/* Problem */}
-                            <motion.div
-                              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-                              animate={{
-                                opacity: 1,
-                                y: 0,
-                                transition: reducedMotion
-                                  ? { duration: 0 }
-                                  : { duration: 0.38, delay: 0.1, ease: unfoldEase },
-                              }}
-                              exit={
-                                reducedMotion
-                                  ? { opacity: 0, transition: { duration: 0 } }
-                                  : { opacity: 0, y: 4, transition: { duration: 0.18, ease: unfoldEase } }
-                              }
-                            >
-                              <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-1">
-                                Problem
-                              </h4>
-                              <EditableField as="p" value={item.problem} className="text-text/90" />
-                            </motion.div>
-
-                            {/* The hard part */}
-                            <motion.div
-                              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-                              animate={{
-                                opacity: 1,
-                                y: 0,
-                                transition: reducedMotion
-                                  ? { duration: 0 }
-                                  : { duration: 0.38, delay: 0.18, ease: unfoldEase },
-                              }}
-                              exit={
-                                reducedMotion
-                                  ? { opacity: 0, transition: { duration: 0 } }
-                                  : { opacity: 0, y: 4, transition: { duration: 0.18, ease: unfoldEase } }
-                              }
-                            >
-                              <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-1">
-                                The hard part
-                              </h4>
-                              <EditableField as="p" value={item.hardPart} className="text-text/90" />
-                            </motion.div>
-
-                            {/* Stack */}
-                            <motion.div
-                              initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-                              animate={{
-                                opacity: 1,
-                                y: 0,
-                                transition: reducedMotion
-                                  ? { duration: 0 }
-                                  : { duration: 0.38, delay: 0.26, ease: unfoldEase },
-                              }}
-                              exit={
-                                reducedMotion
-                                  ? { opacity: 0, transition: { duration: 0 } }
-                                  : { opacity: 0, y: 4, transition: { duration: 0.18, ease: unfoldEase } }
-                              }
-                            >
-                              <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-2">
-                                Stack
-                              </h4>
-                              <div className="flex flex-wrap gap-2">
-                                {item.stack.map((st) => (
-                                  <span
-                                    key={st}
-                                    className="font-mono text-xs px-2 py-1 bg-surface border border-line text-text"
-                                  >
-                                    {st}
-                                  </span>
-                                ))}
-                              </div>
-                            </motion.div>
-
-                            {/* Links */}
-                            {item.links && item.links.length > 0 && (
-                              <motion.div
-                                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-                                animate={{
-                                  opacity: 1,
-                                  y: 0,
-                                  transition: reducedMotion
-                                    ? { duration: 0 }
-                                    : { duration: 0.38, delay: 0.34, ease: unfoldEase },
-                                }}
-                                exit={
-                                  reducedMotion
-                                    ? { opacity: 0, transition: { duration: 0 } }
-                                    : { opacity: 0, y: 4, transition: { duration: 0.18, ease: unfoldEase } }
-                                }
-                              >
-                                <h4 className="font-mono text-xs text-muted uppercase tracking-wider block mb-2">
-                                  Links
-                                </h4>
-                                <div className="flex flex-wrap items-center gap-4">
-                                  {item.links.map((link) => {
-                                    const isEditableLink = link.href.startsWith('[EDIT');
-                                    return isEditableLink ? (
-                                      <span
-                                        key={link.label}
-                                        className="inline-flex items-center gap-1 font-mono text-xs px-2 py-0.5 border border-dashed border-silver text-silver bg-white/[0.06] rounded-sm"
-                                      >
-                                        <span>{link.label}:</span>
-                                        <span>{link.href}</span>
-                                      </span>
-                                    ) : (
-                                      <a
-                                        key={link.label}
-                                        href={link.href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="min-h-[44px] inline-flex items-center font-mono text-xs text-text hover:text-accent border-b border-accent pb-0.5 transition-colors focus-visible:outline-none"
-                                      >
-                                        {link.label} &rarr;
-                                      </a>
-                                    );
-                                  })}
-                                </div>
-                              </motion.div>
-                            )}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </article>
-                );
-              })}
-            </div>
-
-            {/* Coursework Note */}
-            <p className="font-mono text-xs text-muted mt-6">
-              Also: AWS EC2 architecture design (coursework project).
-            </p>
-          </div>
+        <div className="mb-12 md:mb-16">
+          <ChapterHeading from="02" to="03" label="selected work" />
         </div>
+
+        <WorkShowcase projects={projects} />
+
+        {/* Coursework Note */}
+        <p className="font-mono text-xs text-muted mt-10">
+          Also: AWS EC2 architecture design (coursework project).
+        </p>
       </section>
 
       {/* 4. STACK */}

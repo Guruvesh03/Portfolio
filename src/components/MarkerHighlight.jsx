@@ -9,13 +9,13 @@ import {
 } from 'framer-motion';
 
 const EASE = [0.2, 0.7, 0.2, 1];
-const STROKE_COLOR = 'rgba(93, 187, 99, 0.24)';
+export const STROKE_COLOR = 'rgba(93, 187, 99, 0.24)';
 
 // Hand-drawn uneven marker stroke shape
-const MARKER_PATH =
+export const MARKER_PATH =
   'M1,3.5 C18,1.6 38,2.8 60,1.9 C78,1.2 92,2.6 99,2.2 L99.4,20.8 C84,22.1 66,20.2 44,21.5 C26,22.4 12,20.6 0.6,21.4 Z';
 
-function measurePhraseRects(phraseEl, containerEl) {
+export function measurePhraseRects(phraseEl, containerEl) {
   const containerRect = containerEl.getBoundingClientRect();
   if (containerRect.width === 0) return [];
 

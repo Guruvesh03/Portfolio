@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { projects } from '../data/projects';
 import { heroImage, portraitImage, photos } from '../data/photos';
+import AboutInkParagraph from '../components/AboutInkParagraph';
+import AboutPortraitFrame from '../components/AboutPortraitFrame';
 import ChapterHeading from '../components/ChapterHeading';
 import CopyEmailControl from '../components/CopyEmailControl';
 import { CoverRevealCard } from '../components/FieldNoteStack';
@@ -193,51 +195,89 @@ export default function Home({
                 />
               </div>
               <div className="space-y-1 font-sans text-sm text-muted">
-                <p>Final-year Computer Engineering</p>
-                <p>Nashik, India</p>
+                <div className="overflow-hidden">
+                  <motion.p
+                    initial={reducedMotion ? false : { y: '100%', opacity: 0 }}
+                    whileInView={{ y: '0%', opacity: 1 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.5, delay: 0, ease: [0.2, 0.7, 0.2, 1] }
+                    }
+                  >
+                    Final-year Computer Engineering
+                  </motion.p>
+                </div>
+                <div className="overflow-hidden">
+                  <motion.p
+                    initial={reducedMotion ? false : { y: '100%', opacity: 0 }}
+                    whileInView={{ y: '0%', opacity: 1 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={
+                      reducedMotion
+                        ? { duration: 0 }
+                        : { duration: 0.5, delay: 0.1, ease: [0.2, 0.7, 0.2, 1] }
+                    }
+                  >
+                    Nashik, India
+                  </motion.p>
+                </div>
               </div>
-              <a
-                href="/resume.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] inline-flex items-center font-sans text-sm text-text hover:text-accent underline underline-offset-4 mt-4 transition-colors focus-visible:outline-none"
-              >
-                Download resume
-              </a>
+              <div className="overflow-hidden mt-4">
+                <motion.a
+                  href="/resume.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  initial={reducedMotion ? false : { y: '100%', opacity: 0 }}
+                  whileInView={{ y: '0%', opacity: 1 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.5, delay: 0.2, ease: [0.2, 0.7, 0.2, 1] }
+                  }
+                  className="min-h-[44px] inline-flex items-center font-sans text-sm text-text hover:text-accent underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2"
+                >
+                  Download resume
+                </motion.a>
+              </div>
             </div>
 
             {/* Columns 4 to 7: The Portrait (sticky top-24, aspect 4:5, data-cursor="target") */}
             <div className="md:col-span-4 flex justify-center md:justify-start self-start">
               <div className="w-full max-w-[340px] lg:max-w-[360px] md:sticky md:top-24">
-                <figure className="w-full">
-                  <div
-                    data-cursor="target"
-                    className="portrait-wrapper focus-within:ring-1 focus-within:ring-accent"
-                  >
-                    {!portraitImgFailed ? (
-                      <img
-                        src={portraitImage.src}
-                        alt="Guruvesh Bachhav portrait"
-                        width={portraitImage.width}
-                        height={portraitImage.height}
-                        decoding="sync"
-                        onError={() => setPortraitImgFailed(true)}
-                        className="portrait-img"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-                        <span className="font-mono text-xs text-muted/70 tracking-widest uppercase">
-                          portrait
-                        </span>
-                      </div>
+                <AboutPortraitFrame>
+                  <figure className="w-full">
+                    <div
+                      data-cursor="target"
+                      className="portrait-wrapper focus-within:ring-1 focus-within:ring-accent"
+                    >
+                      {!portraitImgFailed ? (
+                        <img
+                          src={portraitImage.src}
+                          alt="Guruvesh Bachhav portrait"
+                          width={portraitImage.width}
+                          height={portraitImage.height}
+                          decoding="sync"
+                          onError={() => setPortraitImgFailed(true)}
+                          className="portrait-img"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
+                          <span className="font-mono text-xs text-muted/70 tracking-widest uppercase">
+                            portrait
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    {portraitImage.caption && (
+                      <figcaption className="mt-3 font-mono text-xs text-muted text-center md:text-left">
+                        {portraitImage.caption}
+                      </figcaption>
                     )}
-                  </div>
-                  {portraitImage.caption && (
-                    <figcaption className="mt-3 font-mono text-xs text-muted text-center md:text-left">
-                      {portraitImage.caption}
-                    </figcaption>
-                  )}
-                </figure>
+                  </figure>
+                </AboutPortraitFrame>
               </div>
             </div>
 
@@ -254,9 +294,14 @@ export default function Home({
                 }}
               />
 
-              <p className="font-sans text-base md:text-lg text-text/90 leading-relaxed font-light">
-                I'm a final-year Computer Engineering student from Nashik, graduating in 2027. I interned in Data Science and AI/ML at SupraTech, and I build web applications, APIs and machine-learning tools. My projects range from an explainable early-warning system for student mental health to a tamper-evident platform for legal case records. Outside code, I photograph animals and daily scenes on my phone.
-              </p>
+              <AboutInkParagraph
+                text="I'm a final-year Computer Engineering student from Nashik, graduating in 2027. I interned in Data Science and AI/ML at SupraTech, and I build web applications, APIs and machine-learning tools. My projects range from an explainable early-warning system for student mental health to a tamper-evident platform for legal case records. Outside code, I photograph animals and daily scenes on my phone."
+                phrases={[
+                  'explainable early-warning system for student mental health',
+                  'I photograph animals and daily scenes',
+                ]}
+                className="font-sans text-base md:text-lg text-text/90 leading-relaxed font-light"
+              />
 
               {/* Three mono lines: Building, Learning, Practicing */}
               <div id="now" className="pt-4 border-t border-line/60 space-y-3 font-sans text-sm">

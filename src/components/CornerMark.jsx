@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useReducedMotion } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 
-const TRAVEL_DISTANCE = 160;
+const TRAVEL_DISTANCE = 240;
 const MOBILE_BREAKPOINT = 480;
+const SPRING_CONFIG = { stiffness: 200, damping: 32, mass: 0.45 };
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -11,6 +12,11 @@ function clamp(value, min, max) {
 
 function lerp(start, end, t) {
   return start + (end - start) * t;
+}
+
+// Perceptually even ease for large -> small scale transitions
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
 }
 
 export default function CornerMark({
@@ -26,26 +32,44 @@ export default function CornerMark({
 
   const pillRef = useRef(null);
   const pillTextRef = useRef(null);
+  const heroHiddenRef = useRef(false);
+  const modeRef = useRef(isPhotography ? 'docked' : 'hidden');
+  const metricsRef = useRef(null);
+
   const [isCompact, setIsCompact] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < MOBILE_BREAKPOINT : false
   );
+  // Only flips at discrete boundaries (never per scroll frame!)
+  const [renderMode, setRenderMode] = useState(isPhotography ? 'docked' : 'hidden');
+  const [interactive, setInteractive] = useState(isPhotography);
+  const [travelFontSize, setTravelFontSize] = useState(96);
 
-  // Visual state for home page scroll choreography
-  const [state, setState] = useState({
-    mode: isPhotography ? 'docked' : 'hidden', // 'hidden' | 'travel' | 'crossfade' | 'docked'
-    progress: isPhotography ? 1 : 0,
-    glassOpacity: isPhotography ? 1 : 0,
-    pillOpacity: isPhotography ? 1 : 0,
-    travelStyle: null,
-  });
+  // Target progress driven directly by scroll (0 = hero, 1 = docked in corner)
+  const rawProgress = useMotionValue(isPhotography ? 1 : 0);
+  const smoothProgress = useSpring(rawProgress, SPRING_CONFIG);
 
-  const heroHiddenRef = useRef(false);
+  // GPU-only MotionValues updated without React re-renders
+  const travelX = useMotionValue(0);
+  const travelY = useMotionValue(0);
+  const travelScale = useMotionValue(1);
+  const travelOpacity = useMotionValue(0);
+  const pillTextOpacity = useMotionValue(isPhotography ? 1 : 0);
+  const glassOpacity = useMotionValue(isPhotography ? 1 : 0);
+  const pillWrapOpacity = useMotionValue(isPhotography ? 1 : 0);
 
   const updateHeroHidden = (hidden) => {
     if (heroHiddenRef.current !== hidden) {
       heroHiddenRef.current = hidden;
       onHeroHiddenChange?.(hidden);
     }
+  };
+
+  const setModeIfChanged = (nextMode, nextInteractive) => {
+    if (modeRef.current !== nextMode) {
+      modeRef.current = nextMode;
+      setRenderMode(nextMode);
+    }
+    setInteractive((prev) => (prev === nextInteractive ? prev : nextInteractive));
   };
 
   // Track < 480px breakpoint for "GB" vs "Guruvesh Bachhav"
@@ -57,29 +81,106 @@ export default function CornerMark({
     return () => mq.removeEventListener('change', update);
   }, []);
 
-  // Scroll-driven choreography
+  // Apply smoothed progress straight to DOM MotionValues (zero setState per frame)
+  useEffect(() => {
+    const apply = (p) => {
+      const m = metricsRef.current;
+      if (!m || isPhotography || introActive || reducedMotion) return;
+
+      if (m.crossfade) {
+        const cp = clamp(p, 0, 1);
+        travelOpacity.set(0);
+        pillWrapOpacity.set(cp);
+        pillTextOpacity.set(cp);
+        glassOpacity.set(cp);
+        updateHeroHidden(false);
+        setModeIfChanged(cp > 0.01 ? 'crossfade' : 'hidden', cp >= 0.35);
+        return;
+      }
+
+      const cp = clamp(p, 0, 1);
+
+      // Pure resting hero state
+      if (cp <= 0.004) {
+        travelOpacity.set(0);
+        pillWrapOpacity.set(0);
+        pillTextOpacity.set(0);
+        glassOpacity.set(0);
+        updateHeroHidden(false);
+        setModeIfChanged('hidden', false);
+        return;
+      }
+
+      // Fully docked in corner pill
+      if (cp >= 0.996) {
+        travelOpacity.set(0);
+        pillWrapOpacity.set(1);
+        pillTextOpacity.set(1);
+        glassOpacity.set(1);
+        updateHeroHidden(true);
+        setModeIfChanged('docked', true);
+        return;
+      }
+
+      // Active liquid-smooth travel (no setState!)
+      const eased = easeOutCubic(cp);
+      // Exponential scale interpolation feels perceptually even from 120px -> 14px
+      const s = m.startScale * Math.pow(m.endScale / m.startScale, eased);
+
+      // Follow the real h1's position smoothly at the very start so there is zero jump
+      const startY = m.liveStartY;
+      travelX.set(lerp(m.startX, m.endX, eased));
+      travelY.set(lerp(startY, m.endY, eased));
+      travelScale.set(s);
+      travelOpacity.set(1);
+
+      pillWrapOpacity.set(1);
+      pillTextOpacity.set(0);
+      // Glass materializes calmly near the end of arrival
+      glassOpacity.set(clamp((cp - 0.68) / 0.32, 0, 1));
+      updateHeroHidden(true);
+      setModeIfChanged('travel', cp >= 0.85);
+    };
+
+    const unsub = smoothProgress.on('change', apply);
+    return () => unsub();
+  }, [
+    smoothProgress,
+    isPhotography,
+    introActive,
+    reducedMotion,
+    travelX,
+    travelY,
+    travelScale,
+    travelOpacity,
+    pillTextOpacity,
+    pillWrapOpacity,
+    glassOpacity,
+  ]);
+
+  // Measure layout & update target progress on scroll/resize
   useEffect(() => {
     if (isPhotography) {
       updateHeroHidden(false);
-      setState({
-        mode: 'docked',
-        progress: 1,
-        glassOpacity: 1,
-        pillOpacity: 1,
-        travelStyle: null,
-      });
+      metricsRef.current = null;
+      rawProgress.jump(1);
+      travelOpacity.set(0);
+      pillWrapOpacity.set(1);
+      pillTextOpacity.set(1);
+      glassOpacity.set(1);
+      setModeIfChanged('docked', true);
       return;
     }
 
     if (introActive) {
       updateHeroHidden(false);
-      setState({
-        mode: 'hidden',
-        progress: 0,
-        glassOpacity: 0,
-        pillOpacity: 0,
-        travelStyle: null,
-      });
+      metricsRef.current = null;
+      rawProgress.jump(0);
+      travelOpacity.set(0);
+      pillWrapOpacity.set(0);
+      pillTextOpacity.set(0);
+      glassOpacity.set(0);
+      setModeIfChanged('hidden', false);
       return;
     }
 
@@ -100,24 +201,23 @@ export default function CornerMark({
 
       const heroRect = heroEl.getBoundingClientRect();
       const pillRect = pillEl.getBoundingClientRect();
-      const navBottom = pillRect.bottom; // matches nav pill's top + safe-area + height
+      const navBottom = pillRect.bottom;
       const below480 = window.innerWidth < MOBILE_BREAKPOINT;
 
-      // Reduced motion: no travel, mark appears once the h1 scrolls away
+      // Reduced motion: no travel, no spring, appear cleanly once h1 scrolls away
       if (reducedMotion) {
         const scrolledPast = heroRect.bottom <= navBottom;
+        metricsRef.current = null;
+        travelOpacity.set(0);
+        pillWrapOpacity.set(scrolledPast ? 1 : 0);
+        pillTextOpacity.set(scrolledPast ? 1 : 0);
+        glassOpacity.set(scrolledPast ? 1 : 0);
         updateHeroHidden(false);
-        setState({
-          mode: scrolledPast ? 'docked' : 'hidden',
-          progress: scrolledPast ? 1 : 0,
-          glassOpacity: scrolledPast ? 1 : 0,
-          pillOpacity: scrolledPast ? 1 : 0,
-          travelStyle: null,
-        });
+        setModeIfChanged(scrolledPast ? 'docked' : 'hidden', scrolledPast);
         return;
       }
 
-      // Detect whether hero h1 wraps onto multiple lines
+      // Detect wrapped h1
       let isWrapped = false;
       if (word1El && word2El) {
         const w1Rect = word1El.getBoundingClientRect();
@@ -125,78 +225,41 @@ export default function CornerMark({
         isWrapped = Math.abs(w2Rect.top - w1Rect.top) > 10;
       }
 
-      // Below 480px or wrapped h1: simple crossfade instead of travel
+      // Below 480px or wrapped h1: crossfade smoothly
       if (below480 || isWrapped) {
-        updateHeroHidden(false);
+        metricsRef.current = { crossfade: true };
         const fadeStart = navBottom + 40;
         const fadeEnd = navBottom - 40;
         const p = clamp((fadeStart - heroRect.top) / (fadeStart - fadeEnd), 0, 1);
-
-        setState({
-          mode: p > 0 ? 'crossfade' : 'hidden',
-          progress: p,
-          glassOpacity: p,
-          pillOpacity: p,
-          travelStyle: null,
-        });
+        rawProgress.set(p);
         return;
       }
 
-      // Desktop, single-line h1: scroll drives name (~160px) into the corner mark
+      // Desktop, single-line h1: smooth spring-damped glide into corner
       const triggerTop = navBottom + TRAVEL_DISTANCE;
       const p = clamp((triggerTop - heroRect.top) / TRAVEL_DISTANCE, 0, 1);
 
-      if (p <= 0) {
-        updateHeroHidden(false);
-        setState({
-          mode: 'hidden',
-          progress: 0,
-          glassOpacity: 0,
-          pillOpacity: 0,
-          travelStyle: null,
-        });
-        return;
-      }
-
-      if (p >= 1) {
-        updateHeroHidden(true);
-        setState({
-          mode: 'docked',
-          progress: 1,
-          glassOpacity: 1,
-          pillOpacity: 1,
-          travelStyle: null,
-        });
-        return;
-      }
-
-      // Active travel: hide real h1, interpolate visual clone from h1's position to pill text
-      updateHeroHidden(true);
       const pillTextRect = pillTextEl ? pillTextEl.getBoundingClientRect() : pillRect;
-      const heroFontSize = parseFloat(window.getComputedStyle(heroEl).fontSize) || 100;
+      const heroFontSize = parseFloat(window.getComputedStyle(heroEl).fontSize) || 96;
       const pillFontSize = pillTextEl
         ? parseFloat(window.getComputedStyle(pillTextEl).fontSize) || 14
         : 14;
 
-      // Interpolate top-left corner and uniform scale (no layout transform when docked/reduced-motion)
-      const startScale = 1;
-      const endScale = pillFontSize / heroFontSize;
-      const currentX = lerp(heroRect.left, pillTextRect.left, p);
-      const currentY = lerp(triggerTop, pillTextRect.top, p);
-      const currentScale = lerp(startScale, endScale, p);
-      const glassOpacity = clamp((p - 0.72) / 0.28, 0, 1);
+      if (Math.abs(heroFontSize - travelFontSize) > 0.5) {
+        setTravelFontSize(heroFontSize);
+      }
 
-      setState({
-        mode: 'travel',
-        progress: p,
-        glassOpacity,
-        pillOpacity: 0,
-        travelStyle: {
-          fontSize: `${heroFontSize}px`,
-          transform: `translate3d(${currentX}px, ${currentY}px, 0) scale(${currentScale})`,
-          transformOrigin: 'top left',
-        },
-      });
+      metricsRef.current = {
+        crossfade: false,
+        startX: heroRect.left,
+        liveStartY: clamp(heroRect.top, navBottom, triggerTop),
+        endX: pillTextRect.left,
+        endY: pillTextRect.top,
+        startScale: 1,
+        endScale: pillFontSize / heroFontSize,
+      };
+
+      rawProgress.set(p);
     };
 
     const schedule = () => {
@@ -205,10 +268,10 @@ export default function CornerMark({
       }
     };
 
-    // Initial measure
-    schedule();
+    // Initial snap (no awkward swoop on reload mid-page!)
+    measure();
+    smoothProgress.jump(rawProgress.get());
 
-    // Re-measure once fonts finish loading in case wrapping/width shifts
     if (document.fonts && typeof document.fonts.ready?.then === 'function') {
       document.fonts.ready.then(schedule);
     }
@@ -221,9 +284,22 @@ export default function CornerMark({
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [isPhotography, introActive, reducedMotion, heroRef, heroWord1Ref, heroWord2Ref]);
+  }, [
+    isPhotography,
+    introActive,
+    reducedMotion,
+    heroRef,
+    heroWord1Ref,
+    heroWord2Ref,
+    rawProgress,
+    smoothProgress,
+    travelOpacity,
+    pillWrapOpacity,
+    pillTextOpacity,
+    glassOpacity,
+    travelFontSize,
+  ]);
 
-  // Reset hero visibility when unmounting
   useEffect(() => {
     return () => {
       heroHiddenRef.current = false;
@@ -232,7 +308,6 @@ export default function CornerMark({
   }, [onHeroHiddenChange]);
 
   const labelText = isCompact ? 'GB' : 'Guruvesh Bachhav';
-  const isInteractive = isPhotography || state.mode === 'docked' || (state.mode === 'crossfade' && state.pillOpacity > 0.35);
 
   const handleHomeClick = () => {
     window.scrollTo({
@@ -243,21 +318,21 @@ export default function CornerMark({
 
   const innerContent = (
     <>
-      <span
+      <motion.span
         className="corner-mark-glass"
         aria-hidden="true"
-        style={{ opacity: state.glassOpacity }}
+        style={{ opacity: isPhotography ? 1 : glassOpacity }}
       />
-      <span
+      <motion.span
         ref={pillTextRef}
         className="relative z-10 font-serif font-bold tracking-[-0.03em] leading-none whitespace-nowrap"
         style={{
           fontFamily: 'var(--font-serif)',
-          opacity: state.mode === 'travel' ? 0 : state.pillOpacity,
+          opacity: isPhotography ? 1 : pillTextOpacity,
         }}
       >
         {labelText}
-      </span>
+      </motion.span>
     </>
   );
 
@@ -275,28 +350,26 @@ export default function CornerMark({
           {innerContent}
         </Link>
       ) : (
-        <button
+        <motion.button
           ref={pillRef}
           type="button"
           onClick={handleHomeClick}
           aria-label="Guruvesh Bachhav, home"
           data-cursor="target"
-          tabIndex={isInteractive ? 0 : -1}
-          aria-hidden={!isInteractive && state.mode === 'hidden'}
+          tabIndex={interactive ? 0 : -1}
+          aria-hidden={!interactive && renderMode === 'hidden'}
           className={`corner-mark-pill inline-flex items-center justify-center text-text hover:text-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent select-none ${
-            isInteractive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+            interactive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
           }`}
-          style={{
-            opacity: state.mode === 'travel' ? 1 : state.pillOpacity,
-          }}
+          style={{ opacity: pillWrapOpacity }}
         >
           {innerContent}
-        </button>
+        </motion.button>
       )}
 
-      {/* Scroll-driven traveling label (desktop single-line h1 only, never under reduced motion) */}
-      {!isPhotography && !reducedMotion && state.mode === 'travel' && state.travelStyle && (
-        <div
+      {/* Permanently mounted traveling clone on Home (zero mount flash, GPU-only MotionValues) */}
+      {!isPhotography && !reducedMotion && (
+        <motion.div
           aria-hidden="true"
           className="fixed top-0 left-0 z-[51] pointer-events-none select-none font-serif font-bold text-text tracking-[-0.03em] leading-none whitespace-nowrap"
           style={{
@@ -304,12 +377,17 @@ export default function CornerMark({
             fontWeight: 700,
             letterSpacing: '-0.03em',
             lineHeight: 1,
-            willChange: 'transform',
-            ...state.travelStyle,
+            fontSize: `${travelFontSize}px`,
+            x: travelX,
+            y: travelY,
+            scale: travelScale,
+            opacity: travelOpacity,
+            transformOrigin: 'top left',
+            willChange: 'transform, opacity',
           }}
         >
           Guruvesh Bachhav
-        </div>
+        </motion.div>
       )}
     </>
   );

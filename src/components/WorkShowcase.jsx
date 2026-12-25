@@ -9,6 +9,13 @@ import {
 } from 'framer-motion';
 import EditableField from './EditableField';
 import InkTitle from './InkTitle';
+import MarkerHighlight from './MarkerHighlight';
+
+const HIGHLIGHT_PHRASES = {
+  sentimate: 'consent-driven, human-reviewed follow-up',
+  securecase: 'real SHA-256 fingerprint',
+  'scholar-mentor': 'multiple isolated institution communities',
+};
 
 const CASE_EASE = [0.2, 0.7, 0.2, 1];
 const CASE_DURATION = 0.6;
@@ -91,15 +98,27 @@ function WorkCard({
         </div>
 
         {project.description && (
-          <p
-            className={`font-sans text-muted leading-relaxed ${
-              featured
-                ? 'text-sm sm:text-base max-w-2xl'
-                : 'text-sm line-clamp-4'
-            }`}
-          >
-            {project.description}
-          </p>
+          HIGHLIGHT_PHRASES[project.id] ? (
+            <MarkerHighlight
+              as="p"
+              text={project.description}
+              phrase={HIGHLIGHT_PHRASES[project.id]}
+              mode="scroll"
+              className={`font-sans text-muted leading-relaxed ${
+                featured ? 'text-sm sm:text-base max-w-2xl' : 'text-sm line-clamp-4'
+              }`}
+            />
+          ) : (
+            <p
+              className={`font-sans text-muted leading-relaxed ${
+                featured
+                  ? 'text-sm sm:text-base max-w-2xl'
+                  : 'text-sm line-clamp-4'
+              }`}
+            >
+              {project.description}
+            </p>
+          )
         )}
       </div>
 
@@ -361,9 +380,21 @@ export default function WorkShowcase({ projects }) {
                 </h2>
 
                 {selectedProject.description && (
-                  <p className="font-sans text-sm sm:text-base text-text/90 leading-relaxed">
-                    {selectedProject.description}
-                  </p>
+                  HIGHLIGHT_PHRASES[selectedProject.id] ? (
+                    <MarkerHighlight
+                      key={`hl-${selectedProject.id}`}
+                      as="p"
+                      text={selectedProject.description}
+                      phrase={HIGHLIGHT_PHRASES[selectedProject.id]}
+                      mode="once"
+                      delay={0.55}
+                      className="font-sans text-sm sm:text-base text-text/90 leading-relaxed"
+                    />
+                  ) : (
+                    <p className="font-sans text-sm sm:text-base text-text/90 leading-relaxed">
+                      {selectedProject.description}
+                    </p>
+                  )
                 )}
 
                 {selectedProject.problem && (

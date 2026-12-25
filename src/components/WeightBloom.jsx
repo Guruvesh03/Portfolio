@@ -1,0 +1,199 @@
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'framer-motion';
+
+const EASE = [0.2, 0.7, 0.2, 1];
+const WORD_STAGGER = 0.08;
+const START_WEIGHT = 300;
+const END_WEIGHT = 600;
+
+function ScrollWord({ word, wordIndex, totalWords, progress }) {
+  const spanRef = useRef(null);
+
+  const spread = Math.min(0.4, totalWords > 1 ? (totalWords - 1) * 0.18 : 0);
+  const start = totalWords > 1 ? (wordIndex / (totalWords - 1)) * spread : 0;
+  const end = Math.min(1, start + (1 - spread));
+
+  const y = useTransform(progress, [start, end], ['105%', '0%']);
+
+  const applyWeight = useCallback(
+    (p) => {
+      const el = spanRef.current;
+      if (!el) return;
+      const denom = Math.max(0.001, end - start);
+      const localP = Math.min(1, Math.max(0, (p - start) / denom));
+      const w = Math.round(START_WEIGHT + (END_WEIGHT - START_WEIGHT) * localP);
+      el.style.fontVariationSettings = `'wght' ${w}`;
+    },
+    [start, end]
+  );
+
+  useLayoutEffect(() => {
+    applyWeight(progress.get());
+  }, [applyWeight, progress]);
+
+  useMotionValueEvent(progress, 'change', applyWeight);
+
+  return (
+    <span className="relative inline-block overflow-hidden whitespace-nowrap align-bottom py-[0.04em]">
+      {/* Invisible final-weight ghost reserves exact width so nothing shifts or rewraps */}
+      <span
+        aria-hidden="true"
+        className="invisible select-none block"
+        style={{ fontWeight: END_WEIGHT, fontVariationSettings: `'wght' ${END_WEIGHT}` }}
+      >
+        {word}
+      </span>
+      <motion.span
+        ref={spanRef}
+        className="absolute inset-0 block"
+        style={{
+          y,
+          fontVariationSettings: `'wght' ${START_WEIGHT}`,
+          willChange: 'transform',
+        }}
+      >
+        {word}
+      </motion.span>
+    </span>
+  );
+}
+
+function LoadWord({ word, wordIndex, totalWords }) {
+  const spanRef = useRef(null);
+  const delay = wordIndex * WORD_STAGGER;
+  const duration = Math.max(0.45, 0.8 - Math.max(0, totalWords - 1) * WORD_STAGGER);
+
+  useEffect(() => {
+    const el = spanRef.current;
+    if (!el) return;
+
+    const ctrl = animate(START_WEIGHT, END_WEIGHT, {
+      duration,
+      delay,
+      ease: EASE,
+      onUpdate: (latest) => {
+        el.style.fontVariationSettings = `'wght' ${Math.round(latest)}`;
+      },
+    });
+
+    return () => ctrl.stop();
+  }, [delay, duration]);
+
+  return (
+    <span className="relative inline-block overflow-hidden whitespace-nowrap align-bottom py-[0.04em]">
+      <span
+        aria-hidden="true"
+        className="invisible select-none block"
+        style={{ fontWeight: END_WEIGHT, fontVariationSettings: `'wght' ${END_WEIGHT}` }}
+      >
+        {word}
+      </span>
+      <motion.span
+        ref={spanRef}
+        className="absolute inset-0 block"
+        initial={{ y: '105%' }}
+        animate={{ y: '0%' }}
+        transition={{ duration, delay, ease: EASE }}
+        style={{
+          fontVariationSettings: `'wght' ${START_WEIGHT}`,
+          willChange: 'transform',
+        }}
+      >
+        {word}
+      </motion.span>
+    </span>
+  );
+}
+
+export default function WeightBloom({
+  as: Tag = 'h2',
+  text,
+  mode = 'scroll', // 'load' | 'scroll'
+  className = '',
+  style = undefined,
+}) {
+  const ref = useRef(null);
+  const reducedMotion = useReducedMotion();
+  const [fontsTick, setFontsTick] = useState(0);
+
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 88%', 'start 60%'],
+  });
+
+  // Fallback motion value keeps hooks unconditional
+  const unusedMv = useMotionValue(1);
+  const activeProgress = mode === 'scroll' ? scrollYProgress : unusedMv;
+
+  // Recalculate reserved measurements after fonts load and on resize
+  useEffect(() => {
+    let active = true;
+    const bump = () => {
+      if (active) setFontsTick((n) => n + 1);
+    };
+
+    if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+      document.fonts.ready.then(bump);
+    }
+    window.addEventListener('resize', bump);
+    return () => {
+      active = false;
+      window.removeEventListener('resize', bump);
+    };
+  }, []);
+
+  if (reducedMotion) {
+    return (
+      <Tag
+        ref={ref}
+        className={className}
+        style={{
+          ...style,
+          fontWeight: END_WEIGHT,
+          fontVariationSettings: `'wght' ${END_WEIGHT}`,
+        }}
+      >
+        {text}
+      </Tag>
+    );
+  }
+
+  const words = text.split(' ');
+
+  return (
+    <Tag ref={ref} className={className} style={{ ...style, fontWeight: END_WEIGHT }}>
+      {/* Screen readers announce the full heading once as one sentence */}
+      <span className="sr-only">{text}</span>
+
+      <span aria-hidden="true" data-fonts-tick={fontsTick}>
+        {words.map((word, wi) => (
+          <React.Fragment key={`${word}-${wi}`}>
+            {mode === 'load' ? (
+              <LoadWord
+                word={word}
+                wordIndex={wi}
+                totalWords={words.length}
+              />
+            ) : (
+              <ScrollWord
+                word={word}
+                wordIndex={wi}
+                totalWords={words.length}
+                progress={activeProgress}
+              />
+            )}
+            {wi < words.length - 1 ? ' ' : null}
+          </React.Fragment>
+        ))}
+      </span>
+    </Tag>
+  );
+}

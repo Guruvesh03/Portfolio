@@ -6,6 +6,8 @@ import { CoverRevealCard } from '../components/FieldNoteStack';
 import FieldPhoto from '../components/FieldPhoto';
 import FieldRecord from '../components/FieldRecord';
 import Lightbox from '../components/Lightbox';
+import MarkerHighlight from '../components/MarkerHighlight';
+import WeightBloom from '../components/WeightBloom';
 
 export default function Photography() {
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -35,15 +37,20 @@ export default function Photography() {
           <span className="font-mono text-xs text-muted uppercase tracking-widest block mb-3">
             archive // field notes
           </span>
-          <h1
+          <WeightBloom
+            as="h1"
+            text="Field notes"
+            mode="load"
             className="font-serif font-normal text-text tracking-tight mb-4"
             style={{ fontSize: 'clamp(2.5rem, 7vw, 5rem)', lineHeight: 1 }}
-          >
-            Field notes
-          </h1>
-          <p className="font-sans text-base md:text-lg text-muted max-w-2xl font-light">
-            Field notes on light, urban wildlife, and overlooked structures in Nashik.
-          </p>
+          />
+          <MarkerHighlight
+            as="p"
+            text="Field notes on light, urban wildlife, and overlooked structures in Nashik."
+            phrase="light, urban wildlife, and overlooked structures"
+            mode="scroll"
+            className="font-sans text-base md:text-lg text-muted max-w-2xl font-light"
+          />
         </header>
 
         {/* Editorial entries: generous 140px desktop / 72px phone spacing */}

@@ -9,6 +9,8 @@ import { CoverRevealCard } from '../components/FieldNoteStack';
 import FieldPhoto from '../components/FieldPhoto';
 import FieldRecord from '../components/FieldRecord';
 import Lightbox from '../components/Lightbox';
+import MarkerHighlight from '../components/MarkerHighlight';
+import WeightBloom from '../components/WeightBloom';
 import WorkShowcase from '../components/WorkShowcase';
 
 // Curated mixed-orientation home teaser indices (01 portrait, 06 landscape, 02 portrait)
@@ -178,16 +180,17 @@ export default function Home({
             {/* Columns 1 to 3: The Label */}
             <div className="md:col-span-3">
               <ChapterHeading from="01" to="02" label="about" className="mb-3" />
-              <div
-                aria-hidden="true"
-                className="font-serif font-bold text-text leading-none mb-4"
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: '3rem',
-                  fontWeight: 700,
-                }}
-              >
-                About
+              <div aria-hidden="true">
+                <WeightBloom
+                  as="div"
+                  text="About"
+                  mode="scroll"
+                  className="font-serif text-text leading-none mb-4"
+                  style={{
+                    fontFamily: 'var(--font-serif)',
+                    fontSize: '3rem',
+                  }}
+                />
               </div>
               <div className="space-y-1 font-sans text-sm text-muted">
                 <p>Final-year Computer Engineering</p>
@@ -240,16 +243,16 @@ export default function Home({
 
             {/* Columns 8 to 12: Heading, Paragraph, and Three Mono Lines */}
             <div className="md:col-span-5 space-y-6">
-              <h3
-                className="font-serif font-semibold text-text leading-tight"
+              <WeightBloom
+                as="h3"
+                text="Software developer."
+                mode="scroll"
+                className="font-serif text-text leading-tight"
                 style={{
                   fontFamily: 'var(--font-serif)',
                   fontSize: '2rem',
-                  fontWeight: 600,
                 }}
-              >
-                Software developer.
-              </h3>
+              />
 
               <p className="font-sans text-base md:text-lg text-text/90 leading-relaxed font-light">
                 I'm a final-year Computer Engineering student from Nashik, graduating in 2027. I interned in Data Science and AI/ML at SupraTech, and I build web applications, APIs and machine-learning tools. My projects range from an explainable early-warning system for student mental health to a tamper-evident platform for legal case records. Outside code, I photograph animals and daily scenes on my phone.
@@ -538,9 +541,15 @@ export default function Home({
               </div>
             </div>
 
-            <p className="font-mono text-xs text-accent pt-4">
-              Open to software developer roles, graduating 2027.
-            </p>
+            <div className="pt-4">
+              <MarkerHighlight
+                as="p"
+                text="Open to software developer roles, graduating 2027."
+                phrase="Open to software developer roles"
+                mode="scroll"
+                className="font-mono text-xs text-accent"
+              />
+            </div>
           </div>
         </div>
       </section>

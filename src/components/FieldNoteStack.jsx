@@ -14,12 +14,12 @@ const STAGE_BOTTOM_PAD = 24;
 const CAPTION_RESERVE = 74;
 const HOME_HEADER_RESERVE = 40;
 
-// 0-10% stacked, 10-85% photos deal one by one, 85-100% resting
+// 0-8% stacked, 8-76% photos deal one by one, 76-100% resting
 const STACK_WINDOWS = [
-  { start: 0.1, end: 0.34, tilt: -4.5, pileX: -16, pileY: -6 },
-  { start: 0.27, end: 0.51, tilt: 3.2, pileX: 18, pileY: 2 },
-  { start: 0.44, end: 0.68, tilt: -2.4, pileX: -10, pileY: 8 },
-  { start: 0.61, end: 0.85, tilt: 4.8, pileX: 12, pileY: 14 },
+  { start: 0.08, end: 0.28, tilt: -4.5, pileX: -16, pileY: -6 },
+  { start: 0.24, end: 0.44, tilt: 3.2, pileX: 18, pileY: 2 },
+  { start: 0.4, end: 0.6, tilt: -2.4, pileX: -10, pileY: 8 },
+  { start: 0.56, end: 0.76, tilt: 4.8, pileX: 12, pileY: 14 },
 ];
 
 const HOME_STATIC_SLOTS = [
@@ -168,8 +168,8 @@ function StickyPhotoStage({ photos, onSelectPhoto, header }) {
   }, [photos, header]);
 
   return (
-    // 185svh total = 100svh sticky stage + ~0.85svh snappy scroll travel
-    <div ref={stageRef} className="relative w-full" style={{ height: '185svh' }}>
+    // 155svh total = 100svh sticky stage + ~0.55svh quick scroll travel
+    <div ref={stageRef} className="relative w-full" style={{ height: '155svh' }}>
       <div
         className="sticky top-0 w-full flex flex-col justify-center"
         style={{

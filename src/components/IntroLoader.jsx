@@ -1,10 +1,25 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { heroImage } from '../data/photos';
 
 const REVEAL_EASE = [0.2, 0.7, 0.2, 1];
-const SPLIT_EASE = [0.65, 0, 0.35, 1];
+const EXPAND_EASE = [0.65, 0, 0.35, 1];
 const FONT_READY_TIMEOUT_MS = 1200;
 const HERO_DECODE_MAX_WAIT_MS = 1000;
+
+function parseObjectPosition(value, extraW, extraH) {
+  const parts = (value || '50% 50%').trim().split(/\s+/);
+  const parsePart = (raw, extra) => {
+    if (!raw) return extra * 0.5;
+    if (raw.endsWith('%')) return (parseFloat(raw) / 100) * extra;
+    const px = parseFloat(raw);
+    return Number.isFinite(px) ? px : extra * 0.5;
+  };
+  return {
+    x: parsePart(parts[0], extraW),
+    y: parsePart(parts[1], extraH),
+  };
+}
 
 function waitForHeroDecode(imgEl, maxMs) {
   if (!imgEl) return Promise.resolve();
@@ -44,12 +59,81 @@ function waitForHeroDecode(imgEl, maxMs) {
   ]);
 }
 
+function computePhotoGeometry(heroBandEl, heroImgEl, nameTop) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const photoAspect =
+    heroImage.width && heroImage.height ? heroImage.width / heroImage.height : 16 / 9;
+
+  const bandRect = heroBandEl
+    ? heroBandEl.getBoundingClientRect()
+    : { left: 0, top: 0, width: vw, height: Math.max(320, Math.round(vh * 0.55)) };
+
+  const bandAspect = bandRect.width / Math.max(1, bandRect.height);
+
+  // Exact rendered object-fit: cover dimensions matching the real hero <img>
+  let imgW;
+  let imgH;
+  if (bandAspect >= photoAspect) {
+    imgW = bandRect.width;
+    imgH = imgW / photoAspect;
+  } else {
+    imgH = bandRect.height;
+    imgW = imgH * photoAspect;
+  }
+
+  // Honor live computed object-position (--hero-pos-desktop / --hero-pos-mobile)
+  const objPos = heroImgEl
+    ? window.getComputedStyle(heroImgEl).objectPosition
+    : vw < 768
+    ? '80% 50%'
+    : '50% 49%';
+
+  const offset = parseObjectPosition(objPos, bandRect.width - imgW, bandRect.height - imgH);
+  const imgLeft = bandRect.left + offset.x;
+  const imgTop = bandRect.top + offset.y;
+
+  // Clip-path insets matching exact hero band crop in image-local pixels
+  const clipLeft = Math.max(0, -offset.x);
+  const clipTop = Math.max(0, -offset.y);
+  const clipRight = Math.max(0, imgW - bandRect.width - clipLeft);
+  const clipBottom = Math.max(0, imgH - bandRect.height - clipTop);
+
+  // Small frame above name: ~320px wide, max 70vw on phones, exact photo aspect ratio (no crop/distortion)
+  const frameW = Math.min(320, Math.round(vw * 0.7));
+  const frameH = Math.round(frameW / photoAspect);
+  const gapAboveName = 28;
+  const frameLeft = (vw - frameW) / 2;
+  const frameTop = Math.max(20, nameTop - gapAboveName - frameH);
+
+  const startScale = frameW / Math.max(1, imgW);
+  const startX = frameLeft - imgLeft;
+  const startY = frameTop - imgTop;
+
+  return {
+    bandRect: {
+      left: bandRect.left,
+      top: bandRect.top,
+      width: bandRect.width,
+      height: bandRect.height,
+    },
+    imgLeft,
+    imgTop,
+    imgW,
+    imgH,
+    startX,
+    startY,
+    startScale,
+    endClip: `inset(${clipTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px)`,
+  };
+}
+
 export default function IntroLoader({
   targetRef,
   word1Ref,
   word2Ref,
+  heroBandRef,
   heroImgRef,
-  onSplitStart,
   onStartContentReveal,
   onComplete,
   onSkip,
@@ -58,15 +142,17 @@ export default function IntroLoader({
   const completedRef = useRef(false);
   const timersRef = useRef([]);
 
-  // stage: 'measuring' -> 'reveal' -> 'status' -> 'ok' -> 'split'
+  // stage: 'measuring' -> 'reveal' -> 'wipe' -> 'status' -> 'ok' -> 'expand'
   const [stage, setStage] = useState('measuring');
   const [targetDelta, setTargetDelta] = useState({ x: 0, y: 0 });
   const [targetWidth, setTargetWidth] = useState(null);
-  const [splitY, setSplitY] = useState(() =>
-    typeof window !== 'undefined' ? Math.round(window.innerHeight * 0.5 + 80) : 450
+  const [nameTop, setNameTop] = useState(() =>
+    typeof window !== 'undefined' ? Math.round(window.innerHeight * 0.5 + 16) : 420
   );
-  const [nameBoxBottom, setNameBoxBottom] = useState(null);
+  const [nameBottom, setNameBottom] = useState(null);
   const [canTravelName, setCanTravelName] = useState(true);
+  const [photoGeo, setPhotoGeo] = useState(null);
+  const [scrimVisible, setScrimVisible] = useState(false);
 
   const clearTimers = () => {
     timersRef.current.forEach((id) => clearTimeout(id));
@@ -103,7 +189,7 @@ export default function IntroLoader({
     return () => {
       window.removeEventListener('pointerdown', handleSkip, { capture: true });
       window.removeEventListener('keydown', handleSkip, { capture: true });
-      window.removeEventListener('wheel', handleSkip, { capture: true });
+      window.removeEventListener('wheel', handleSkip, { passive: true, capture: true });
       window.removeEventListener('touchstart', handleSkip, { capture: true });
       window.removeEventListener('scroll', handleScroll, { capture: true });
     };
@@ -133,7 +219,7 @@ export default function IntroLoader({
     return h1El.getBoundingClientRect();
   };
 
-  // Measure after document.fonts.ready, then run the cinematic split-curtain sequence
+  // Measure after document.fonts.ready, then run the photo-expansion timeline
   useEffect(() => {
     let cancelled = false;
 
@@ -155,10 +241,14 @@ export default function IntroLoader({
         rect.right <= window.innerWidth;
 
       setCanTravelName(fullyInView);
-      // Match exact tight text box width so wrapping & centering match hero h1
       setTargetWidth(Math.ceil(rect.width) + 2);
 
-      // Measure on next frame after targetWidth commits
+      // Keep name just below center, with room below for status + line
+      const maxTop = window.innerHeight - rect.height - 64;
+      const desiredTop = Math.round(window.innerHeight * 0.5 + 16);
+      const resolvedNameTop = Math.max(220, Math.min(desiredTop, maxTop));
+      setNameTop(resolvedNameTop);
+
       requestAnimationFrame(() => {
         if (cancelled || completedRef.current) return;
         const freshTarget = getTightTargetRect();
@@ -169,28 +259,31 @@ export default function IntroLoader({
           return;
         }
 
-        // Compute exact name delta & split line Y right below the status text
         setTargetDelta({
           x: freshTarget.left - freshLoader.left,
           y: freshTarget.top - freshLoader.top,
         });
-        const bottom = Math.round(freshLoader.bottom);
-        setNameBoxBottom(bottom);
-        // Clamp splitY inside viewport so line & status text are always visible
-        const lineY = Math.min(window.innerHeight - 24, bottom + 42);
-        setSplitY(Math.round(lineY));
+        setNameBottom(Math.round(freshLoader.bottom));
+        setPhotoGeo(computePhotoGeometry(heroBandRef?.current, heroImgRef?.current, freshLoader.top));
 
-        // 0.0-0.6s: Name rises from mask, centered on var(--bg)
+        // 0.0-0.5s: Name rises from mask, just below screen center
         setStage('reveal');
 
-        // 0.5-1.2s: "GET /portfolio" fades in & 1px accent line grows from center
+        // 0.3-0.9s: Small photo frame wipes open above the name
+        timersRef.current.push(
+          setTimeout(() => {
+            if (!completedRef.current) setStage('wipe');
+          }, 300)
+        );
+
+        // 0.5-1.2s: "GET /portfolio" and 1px accent line appear under the name
         timersRef.current.push(
           setTimeout(() => {
             if (!completedRef.current) setStage('status');
           }, 500)
         );
 
-        // 1.2-1.45s: Switch text to "200 OK" and fade; wait for hero decode (max +1s)
+        // 1.2-1.45s: Switch to "200 OK" and fade both out; wait for hero decode (max +1s)
         timersRef.current.push(
           setTimeout(() => {
             if (cancelled || completedRef.current) return;
@@ -204,18 +297,24 @@ export default function IntroLoader({
             Promise.all([minOkWindow, decodeGate]).then(() => {
               if (cancelled || completedRef.current) return;
 
-              // 1.45-2.4s (0.95s): Split cover at exact line, settle hero image, move name
-              setStage('split');
-              onSplitStart?.();
+              // 1.45-2.4s (0.95s): Frame expands to exact hero band, name glides to h1, cover fades
+              setStage('expand');
 
-              // 2.1-2.6s (650ms after split start): intro text, buttons & nav fade in
+              // Fade hero scrim gradients in near the end of expansion (~2.0-2.4s)
+              timersRef.current.push(
+                setTimeout(() => {
+                  if (!completedRef.current) setScrimVisible(true);
+                }, 550)
+              );
+
+              // 2.1-2.6s (650ms after expand start): intro text, buttons & nav fade in
               timersRef.current.push(
                 setTimeout(() => {
                   if (!completedRef.current) onStartContentReveal();
                 }, 650)
               );
 
-              // 2.4s (950ms after split start): reveal real h1 and unmount loader in same commit
+              // 2.4s (950ms after expand start): reveal real h1 and unmount loader in same commit
               timersRef.current.push(
                 setTimeout(() => {
                   finishOnce(false);
@@ -246,9 +345,9 @@ export default function IntroLoader({
     };
   }, []);
 
-  // Re-measure target delta and split line if viewport resizes before splitting
+  // Re-measure cleanly on resize before expansion begins
   useLayoutEffect(() => {
-    if (stage === 'measuring' || stage === 'split') return;
+    if (stage === 'measuring' || stage === 'expand') return;
     const handleResize = () => {
       const freshTarget = getTightTargetRect();
       const freshLoader = loaderTextRef.current?.getBoundingClientRect();
@@ -265,62 +364,126 @@ export default function IntroLoader({
           x: freshTarget.left - freshLoader.left,
           y: freshTarget.top - freshLoader.top,
         });
-        const bottom = Math.round(freshLoader.bottom);
-        setNameBoxBottom(bottom);
-        setSplitY(Math.min(window.innerHeight - 24, bottom + 42));
+        setNameBottom(Math.round(freshLoader.bottom));
+        setPhotoGeo(computePhotoGeometry(heroBandRef?.current, heroImgRef?.current, freshLoader.top));
       }
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [stage, targetRef, word1Ref, word2Ref]);
+  }, [stage, targetRef, word1Ref, word2Ref, heroBandRef, heroImgRef]);
 
-  const isRevealed = stage !== 'measuring';
-  const showStatus = stage === 'status' || stage === 'ok' || stage === 'split';
-  const isOk = stage === 'ok' || stage === 'split';
-  const isSplitting = stage === 'split';
-  const statusTop = nameBoxBottom !== null ? Math.min(window.innerHeight - 48, nameBoxBottom + 16) : splitY - 26;
+  const isNameRevealed = stage !== 'measuring';
+  const isFrameWiped = stage === 'wipe' || stage === 'status' || stage === 'ok' || stage === 'expand';
+  const showStatus = stage === 'status' || stage === 'ok' || stage === 'expand';
+  const isOk = stage === 'ok' || stage === 'expand';
+  const isExpanding = stage === 'expand';
+
+  const statusTop =
+    nameBottom !== null ? Math.min(window.innerHeight - 48, nameBottom + 16) : nameTop + 100;
+  const lineTop = statusTop + 26;
 
   return (
     <div
       aria-hidden="true"
       className={`fixed inset-0 z-[90] overflow-hidden ${
-        isSplitting ? 'pointer-events-none' : 'pointer-events-auto'
+        isExpanding ? 'pointer-events-none' : 'pointer-events-auto'
       }`}
     >
-      {/* Curtain Top Half (z-10) */}
+      {/* Solid --bg cover fading out during expansion (1.45-2.4s) */}
       <motion.div
-        className="fixed left-0 right-0 z-10 bg-bg"
-        style={{
-          top: 0,
-          height: `${splitY + 0.5}px`,
-          willChange: 'transform',
-        }}
-        initial={{ y: '0%' }}
-        animate={{ y: isSplitting ? '-100%' : '0%' }}
+        className="fixed inset-0 z-10 bg-bg"
+        initial={{ opacity: 1 }}
+        animate={{ opacity: isExpanding ? 0 : 1 }}
         transition={{
-          duration: isSplitting ? 0.95 : 0,
-          ease: SPLIT_EASE,
+          duration: isExpanding ? 0.95 : 0,
+          ease: EXPAND_EASE,
         }}
       />
 
-      {/* Curtain Bottom Half (z-10) */}
-      <motion.div
-        className="fixed left-0 right-0 bottom-0 z-10 bg-bg"
-        style={{
-          top: `${splitY - 0.5}px`,
-          willChange: 'transform',
-        }}
-        initial={{ y: '0%' }}
-        animate={{ y: isSplitting ? '100%' : '0%' }}
-        transition={{
-          duration: isSplitting ? 0.95 : 0,
-          ease: SPLIT_EASE,
-        }}
-      />
+      {/* Expanding hero photo: exact object-cover dimensions + uniform scale & clip-path */}
+      {photoGeo && (
+        <motion.div
+          className="fixed z-20 overflow-hidden pointer-events-none"
+          style={{
+            left: `${photoGeo.imgLeft}px`,
+            top: `${photoGeo.imgTop}px`,
+            width: `${photoGeo.imgW}px`,
+            height: `${photoGeo.imgH}px`,
+            transformOrigin: 'top left',
+            willChange: 'transform, clip-path',
+          }}
+          initial={{
+            x: photoGeo.startX,
+            y: photoGeo.startY,
+            scale: photoGeo.startScale,
+            clipPath: 'inset(100% 0px 0px 0px)',
+          }}
+          animate={
+            isExpanding
+              ? {
+                  x: 0,
+                  y: 0,
+                  scale: 1,
+                  clipPath: photoGeo.endClip,
+                }
+              : {
+                  x: photoGeo.startX,
+                  y: photoGeo.startY,
+                  scale: photoGeo.startScale,
+                  clipPath: isFrameWiped ? 'inset(0px 0px 0px 0px)' : 'inset(100% 0px 0px 0px)',
+                }
+          }
+          transition={
+            isExpanding
+              ? { duration: 0.95, ease: EXPAND_EASE }
+              : { clipPath: { duration: 0.6, ease: REVEAL_EASE }, x: { duration: 0 }, y: { duration: 0 }, scale: { duration: 0 } }
+          }
+        >
+          <img
+            src={heroImage.src}
+            alt=""
+            width={heroImage.width}
+            height={heroImage.height}
+            decoding="async"
+            className="block w-full h-full select-none"
+          />
+        </motion.div>
+      )}
 
-      {/* Status text ("GET /portfolio" -> "200 OK") and 1px accent line (z-20) */}
+      {/* Matching hero top/bottom scrim gradients fading in at end of expansion */}
+      {photoGeo && isExpanding && (
+        <motion.div
+          className="fixed pointer-events-none z-[25]"
+          style={{
+            left: `${photoGeo.bandRect.left}px`,
+            top: `${photoGeo.bandRect.top}px`,
+            width: `${photoGeo.bandRect.width}px`,
+            height: `${photoGeo.bandRect.height}px`,
+          }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: scrimVisible ? 1 : 0 }}
+          transition={{ duration: 0.4, ease: REVEAL_EASE }}
+        >
+          <div
+            className="absolute top-0 left-0 right-0 h-[120px]"
+            style={{
+              background:
+                'linear-gradient(to bottom, rgba(10, 13, 12, 0.35) 0%, transparent 100%)',
+            }}
+          />
+          <div
+            className="absolute bottom-0 left-0 right-0 h-[120px]"
+            style={{
+              background:
+                'linear-gradient(to bottom, transparent 0%, var(--bg) 100%)',
+            }}
+          />
+        </motion.div>
+      )}
+
+      {/* Request trace: "GET /portfolio" -> "200 OK" + 1px accent line under name */}
       <motion.div
-        className="fixed left-0 right-0 z-20 flex justify-center pointer-events-none"
+        className="fixed left-0 right-0 z-30 flex justify-center pointer-events-none"
         style={{ top: `${statusTop}px` }}
         initial={{ opacity: 0 }}
         animate={{
@@ -338,25 +501,28 @@ export default function IntroLoader({
       </motion.div>
 
       <motion.div
-        className="fixed left-0 right-0 z-20 h-[1px] bg-accent pointer-events-none"
+        className="fixed left-0 right-0 z-30 h-[1px] bg-accent pointer-events-none"
         style={{
-          top: `${splitY}px`,
+          top: `${lineTop}px`,
           transformOrigin: 'center',
           willChange: 'transform, opacity',
         }}
         initial={{ scaleX: 0, opacity: 1 }}
         animate={{
           scaleX: showStatus ? 1 : 0,
-          opacity: isSplitting ? 0 : isOk ? 0.4 : 1,
+          opacity: isExpanding ? 0 : isOk ? 0 : 1,
         }}
         transition={{
           scaleX: { duration: 0.7, ease: REVEAL_EASE },
-          opacity: { duration: 0.2, ease: REVEAL_EASE },
+          opacity: { duration: 0.22, delay: isOk ? 0.03 : 0, ease: REVEAL_EASE },
         }}
       />
 
-      {/* Name layer (z-30), completely independent above both curtain halves */}
-      <div className="fixed inset-0 z-30 flex items-center justify-center pointer-events-none">
+      {/* Name layer (z-40), just below screen center, gliding to hero h1 position */}
+      <div
+        className="fixed left-0 right-0 z-40 flex justify-center pointer-events-none"
+        style={{ top: `${nameTop}px` }}
+      >
         <motion.div
           ref={loaderTextRef}
           className="font-serif font-bold text-text tracking-tight text-left select-none max-w-[1200px]"
@@ -372,23 +538,23 @@ export default function IntroLoader({
           }}
           initial={{ x: 0, y: 0, opacity: 1 }}
           animate={
-            isSplitting
+            isExpanding
               ? canTravelName
                 ? { x: targetDelta.x, y: targetDelta.y, opacity: 1 }
                 : { x: 0, y: 0, opacity: 0 }
               : { x: 0, y: 0, opacity: 1 }
           }
           transition={{
-            duration: isSplitting ? 0.95 : 0,
-            ease: SPLIT_EASE,
+            duration: isExpanding ? 0.95 : 0,
+            ease: EXPAND_EASE,
           }}
         >
           <span className="inline-block overflow-hidden py-1 mr-[0.25em] align-top">
             <motion.span
               className="inline-block"
               initial={{ y: '115%' }}
-              animate={{ y: isRevealed ? '0%' : '115%' }}
-              transition={{ duration: 0.6, ease: REVEAL_EASE }}
+              animate={{ y: isNameRevealed ? '0%' : '115%' }}
+              transition={{ duration: 0.5, ease: REVEAL_EASE }}
             >
               Guruvesh
             </motion.span>
@@ -397,8 +563,8 @@ export default function IntroLoader({
             <motion.span
               className="inline-block"
               initial={{ y: '115%' }}
-              animate={{ y: isRevealed ? '0%' : '115%' }}
-              transition={{ duration: 0.6, ease: REVEAL_EASE }}
+              animate={{ y: isNameRevealed ? '0%' : '115%' }}
+              transition={{ duration: 0.5, ease: REVEAL_EASE }}
             >
               Bachhav
             </motion.span>

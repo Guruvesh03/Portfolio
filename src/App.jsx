@@ -26,12 +26,12 @@ function writeIntroSeen() {
 
 function getInitialIntroState() {
   if (typeof window === 'undefined') {
-    return { loaderActive: false, splitStarted: false, revealContent: true, skipped: false };
+    return { loaderActive: false, revealContent: true, skipped: false };
   }
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (reducedMotion) {
-    return { loaderActive: false, splitStarted: false, revealContent: true, skipped: false };
+    return { loaderActive: false, revealContent: true, skipped: false };
   }
 
   const params = new URLSearchParams(window.location.search);
@@ -41,19 +41,19 @@ function getInitialIntroState() {
 
   if (onPhotography) {
     writeIntroSeen();
-    return { loaderActive: false, splitStarted: false, revealContent: true, skipped: false };
+    return { loaderActive: false, revealContent: true, skipped: false };
   }
 
   if (hasHash) {
     writeIntroSeen();
-    return { loaderActive: false, splitStarted: false, revealContent: true, skipped: false };
+    return { loaderActive: false, revealContent: true, skipped: false };
   }
 
   if (!forceIntro && readIntroSeen()) {
-    return { loaderActive: false, splitStarted: false, revealContent: true, skipped: false };
+    return { loaderActive: false, revealContent: true, skipped: false };
   }
 
-  return { loaderActive: true, splitStarted: false, revealContent: false, skipped: false };
+  return { loaderActive: true, revealContent: false, skipped: false };
 }
 
 function ScrollHandler() {
@@ -80,11 +80,8 @@ export default function App() {
   const heroHeadingRef = useRef(null);
   const heroWord1Ref = useRef(null);
   const heroWord2Ref = useRef(null);
+  const heroBandRef = useRef(null);
   const heroImgRef = useRef(null);
-
-  const handleSplitStart = useCallback(() => {
-    setIntroState((prev) => (prev.splitStarted ? prev : { ...prev, splitStarted: true }));
-  }, []);
 
   const handleStartContentReveal = useCallback(() => {
     setIntroState((prev) => (prev.revealContent ? prev : { ...prev, revealContent: true }));
@@ -92,12 +89,12 @@ export default function App() {
 
   const handleIntroComplete = useCallback(() => {
     writeIntroSeen();
-    setIntroState({ loaderActive: false, splitStarted: true, revealContent: true, skipped: false });
+    setIntroState({ loaderActive: false, revealContent: true, skipped: false });
   }, []);
 
   const handleIntroSkip = useCallback(() => {
     writeIntroSeen();
-    setIntroState({ loaderActive: false, splitStarted: true, revealContent: true, skipped: true });
+    setIntroState({ loaderActive: false, revealContent: true, skipped: true });
   }, []);
 
   return (
@@ -108,8 +105,8 @@ export default function App() {
           targetRef={heroHeadingRef}
           word1Ref={heroWord1Ref}
           word2Ref={heroWord2Ref}
+          heroBandRef={heroBandRef}
           heroImgRef={heroImgRef}
-          onSplitStart={handleSplitStart}
           onStartContentReveal={handleStartContentReveal}
           onComplete={handleIntroComplete}
           onSkip={handleIntroSkip}
@@ -135,9 +132,9 @@ export default function App() {
                 heroHeadingRef={heroHeadingRef}
                 heroWord1Ref={heroWord1Ref}
                 heroWord2Ref={heroWord2Ref}
+                heroBandRef={heroBandRef}
                 heroImgRef={heroImgRef}
                 introActive={introState.loaderActive}
-                splitStarted={introState.splitStarted}
                 revealContent={introState.revealContent}
                 introSkipped={introState.skipped}
                 heroHiddenByMark={heroHiddenByMark}

@@ -11,9 +11,9 @@ export default function Home({
   heroHeadingRef,
   heroWord1Ref,
   heroWord2Ref,
+  heroBandRef,
   heroImgRef,
   introActive = false,
-  splitStarted = false,
   revealContent = true,
   introSkipped = false,
   heroHiddenByMark = false,
@@ -47,9 +47,12 @@ export default function Home({
         className="relative w-full border-b border-line bg-bg"
       >
         {/* Photo band: full-width, desktop 55svh (min 320px), mobile 60svh */}
-        <div className="relative w-full h-[60svh] md:h-[55svh] min-h-[320px] overflow-hidden bg-surface">
+        <div
+          ref={heroBandRef}
+          className="relative w-full h-[60svh] md:h-[55svh] min-h-[320px] overflow-hidden bg-surface"
+        >
           {!heroImgFailed ? (
-            <motion.img
+            <img
               ref={heroImgRef}
               src={heroImage.src}
               width={heroImage.width}
@@ -59,21 +62,8 @@ export default function Home({
               decoding="async"
               onError={() => setHeroImgFailed(true)}
               className="w-full h-full object-cover"
-              initial={false}
-              animate={{
-                scale: reducedMotion || introSkipped || (!introActive && !splitStarted)
-                  ? 1
-                  : splitStarted
-                  ? 1
-                  : 1.06,
-              }}
-              transition={{
-                duration: reducedMotion || introSkipped || !splitStarted ? 0 : 0.95,
-                ease: [0.65, 0, 0.35, 1],
-              }}
               style={{
                 objectPosition: 'var(--hero-pos, var(--hero-pos-desktop))',
-                transformOrigin: 'center center',
               }}
             />
           ) : (

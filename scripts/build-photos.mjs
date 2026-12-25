@@ -132,34 +132,19 @@ async function processPhoto(item) {
 async function buildHero() {
   const heroPath = path.join(ORIGINALS_DIR, 'hero.jpeg');
   const hash = getHash(heroPath);
-  const fileName = `hero-sunset.${hash}.jpg`;
+  const fileName = `hero-sunset.${hash}.webp`;
   const heroDest = path.join(IMAGES_DIR, fileName);
 
-  console.log('Building Hero image...');
+  console.log('Building Hero image (WebP q90, full dimensions)...');
 
-  // Auto-rotate from EXIF, modulate saturation 0.82
-  const { data, info } = await sharp(heroPath)
+  // Auto-rotate from EXIF, modulate saturation 0.82, keep ICC profile
+  await sharp(heroPath)
     .rotate()
     .modulate({ saturation: 0.82 })
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  // Add fine monochrome Gaussian noise ~1.5% to prevent banding
-  for (let i = 0; i < data.length; i += info.channels) {
-    // Gaussian noise approximation: mean 0, std ~ 3.8 (1.5% of 255)
-    const n = (Math.random() + Math.random() + Math.random() + Math.random() + Math.random() + Math.random() - 3) * 3.8;
-    data[i] = Math.min(255, Math.max(0, Math.round(data[i] + n)));
-    data[i + 1] = Math.min(255, Math.max(0, Math.round(data[i + 1] + n)));
-    data[i + 2] = Math.min(255, Math.max(0, Math.round(data[i + 2] + n)));
-  }
-
-  await sharp(data, { raw: info })
-    .withMetadata()
-    .jpeg({
-      quality: 97,
-      mozjpeg: true,
-      chromaSubsampling: '4:4:4',
-      progressive: true,
+    .keepIccProfile()
+    .webp({
+      quality: 90,
+      effort: 6,
     })
     .toFile(heroDest);
 
@@ -189,23 +174,26 @@ async function buildHero() {
 async function buildPortrait() {
   const portraitPath = path.join(ORIGINALS_DIR, 'portrait-cutout.png');
   const hash = getHash(portraitPath);
-  const fileName = `portrait.${hash}.png`;
+  const fileName = `portrait.${hash}.webp`;
   const portraitDest = path.join(IMAGES_DIR, fileName);
 
-  console.log('Building Portrait image (PNG cutout)...');
+  console.log('Building Portrait image (WebP q95 cutout with lossless alpha)...');
 
-  // Lossless, sRGB, compressionLevel 9, no metadata
+  // sRGB, preserve transparency and ICC profile, strip other metadata
   await sharp(portraitPath)
     .toColorspace('srgb')
-    .png({
-      compressionLevel: 9,
-      adaptiveFiltering: true,
+    .keepIccProfile()
+    .webp({
+      quality: 95,
+      alphaQuality: 100,
+      effort: 6,
     })
     .toFile(portraitDest);
 
   try {
     await exiftool.write(portraitDest, {}, [
       '-all=',
+      '--icc_profile:all',
       '-overwrite_original',
     ]);
   } catch (err) {
@@ -340,15 +328,23 @@ async function main() {
     },
   ];
 
-  const processedPhotos = [];
-  for (const item of photoDefinitions) {
-    const res = await processPhoto(item);
-    processedPhotos.push(res);
+  const heroPortraitOnly = process.argv.includes('--hero-portrait');
+
+  let processedPhotos = [];
+  if (heroPortraitOnly) {
+    const existing = await import('../src/data/photos.js');
+    processedPhotos = existing.photos;
+    console.log('Skipping gallery and OG images (--hero-portrait).');
+  } else {
+    for (const item of photoDefinitions) {
+      const res = await processPhoto(item);
+      processedPhotos.push(res);
+    }
   }
 
   const heroData = await buildHero();
   const portraitData = await buildPortrait();
-  const ogData = await buildOgImage();
+  const ogData = heroPortraitOnly ? { src: '/og-image.jpg', sizeKb: 'unchanged' } : await buildOgImage();
 
   await exiftool.end();
 

@@ -168,8 +168,8 @@ function StickyPhotoStage({ photos, onSelectPhoto, header }) {
   }, [photos, header]);
 
   return (
-    // 250svh total = 100svh sticky stage + ~1.5svh scroll travel
-    <div ref={stageRef} className="relative w-full" style={{ height: '250svh' }}>
+    // 185svh total = 100svh sticky stage + ~0.85svh snappy scroll travel
+    <div ref={stageRef} className="relative w-full" style={{ height: '185svh' }}>
       <div
         className="sticky top-0 w-full flex flex-col justify-center"
         style={{

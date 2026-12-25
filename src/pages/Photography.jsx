@@ -1,28 +1,17 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
 import { photos } from '../data/photos';
 import FieldNoteStack from '../components/FieldNoteStack';
 import Lightbox from '../components/Lightbox';
 
 export default function Photography() {
   const [lightboxIndex, setLightboxIndex] = useState(null);
-  const reducedMotion = useReducedMotion();
-
-  const sectionFadeProps = reducedMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 12 },
-        animate: { opacity: 1, y: 0 },
-        transition: { duration: 0.5, ease: 'easeOut' },
-      };
 
   return (
     <main id="main-content" className="w-full min-h-screen bg-bg text-text pb-24 md:pb-32">
-      <motion.section
+      <section
         id="field-notes-archive"
         aria-label="Field notes archive"
-        {...sectionFadeProps}
         className="max-w-[1200px] mx-auto px-6 pt-24 md:pt-28"
       >
         {/* Navigation Breadcrumb (min 44px tap target) */}
@@ -57,7 +46,7 @@ export default function Photography() {
           photos={photos}
           onSelectPhoto={setLightboxIndex}
         />
-      </motion.section>
+      </section>
 
       {/* Lightbox Modal */}
       <Lightbox

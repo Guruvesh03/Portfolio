@@ -57,13 +57,15 @@ export default function Lightbox({
 
   // Lock body scroll & focus on open
   useEffect(() => {
+    let focusTimer = null;
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      setTimeout(() => closeBtnRef.current?.focus(), 50);
+      focusTimer = setTimeout(() => closeBtnRef.current?.focus(), 50);
     } else {
       document.body.style.overflow = '';
     }
     return () => {
+      if (focusTimer) clearTimeout(focusTimer);
       document.body.style.overflow = '';
     };
   }, [isOpen]);

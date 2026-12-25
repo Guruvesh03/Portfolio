@@ -4,7 +4,7 @@ import { heroImage } from '../data/photos';
 
 const REVEAL_EASE = [0.2, 0.7, 0.2, 1];
 const EXPAND_EASE = [0.65, 0, 0.35, 1];
-const FONT_READY_TIMEOUT_MS = 1200;
+const FONT_READY_TIMEOUT_MS = 400;
 const HERO_DECODE_MAX_WAIT_MS = 1000;
 
 function parseObjectPosition(value, extraW, extraH) {

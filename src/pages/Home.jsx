@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { projects } from '../data/projects';
 import { heroImage, portraitImage, photos } from '../data/photos';
 import EditableField from '../components/EditableField';
+import ChapterHeading from '../components/ChapterHeading';
 import FieldNoteStack from '../components/FieldNoteStack';
 import InkTitle from '../components/InkTitle';
 import Lightbox from '../components/Lightbox';
@@ -34,16 +35,6 @@ export default function Home({
   };
 
   const unfoldEase = [0.2, 0.7, 0.2, 1];
-
-  // Section fade up animation config: 12px once, 500ms
-  const sectionFadeProps = reducedMotion
-    ? {}
-    : {
-        initial: { opacity: 0, y: 12 },
-        whileInView: { opacity: 1, y: 0 },
-        viewport: { once: true, margin: '-50px' },
-        transition: { duration: 0.5, ease: 'easeOut' },
-      };
 
   return (
     <main id="main-content" className="w-full">
@@ -192,7 +183,9 @@ export default function Home({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Columns 1 to 3: The Label */}
             <div className="md:col-span-3">
-              <h2
+              <ChapterHeading from="01" to="02" label="about" className="mb-3" />
+              <div
+                aria-hidden="true"
                 className="font-serif font-bold text-text leading-none mb-4"
                 style={{
                   fontFamily: 'var(--font-serif)',
@@ -201,7 +194,7 @@ export default function Home({
                 }}
               >
                 About
-              </h2>
+              </div>
               <div className="space-y-1 font-sans text-sm text-muted">
                 <p>Final-year Computer Engineering</p>
                 <p>Nashik, India</p>
@@ -308,9 +301,7 @@ export default function Home({
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">
-            <h2 className="font-mono text-xs text-muted uppercase tracking-widest block font-normal">
-              03 // selected work
-            </h2>
+            <ChapterHeading from="02" to="03" label="selected work" />
           </div>
           <div className="md:col-span-9">
             <div className="divide-y divide-line border-t border-b border-line">
@@ -635,17 +626,14 @@ export default function Home({
       </section>
 
       {/* 4. STACK */}
-      <motion.section
+      <section
         id="stack"
         aria-label="Stack"
-        {...sectionFadeProps}
         className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">
-            <h2 className="font-mono text-xs text-muted uppercase tracking-widest block font-normal">
-              04 // stack
-            </h2>
+            <ChapterHeading from="03" to="04" label="stack" />
           </div>
           <div className="md:col-span-9 space-y-4 font-sans text-sm md:text-base">
             <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
@@ -686,7 +674,7 @@ export default function Home({
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* 5. FIELD NOTES / PHOTOGRAPHY (at the last second, before contact) */}
       <section
@@ -699,9 +687,7 @@ export default function Home({
           photos={photos.slice(0, 4)}
           onSelectPhoto={setLightboxIndex}
           stageHeader={
-            <h2 className="font-mono text-xs text-muted uppercase tracking-widest block font-normal">
-              05 // field notes
-            </h2>
+            <ChapterHeading from="04" to="05" label="field notes" />
           }
         />
 
@@ -720,17 +706,14 @@ export default function Home({
       </section>
 
       {/* 6. CONTACT */}
-      <motion.section
+      <section
         id="contact"
         aria-label="Contact"
-        {...sectionFadeProps}
         className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">
-            <h2 className="font-mono text-xs text-muted uppercase tracking-widest block font-normal">
-              06 // contact
-            </h2>
+            <ChapterHeading from="05" to="06" label="contact" />
           </div>
           <div className="md:col-span-9 space-y-6">
             <div className="space-y-3 font-sans text-sm md:text-base">
@@ -791,7 +774,7 @@ export default function Home({
             </p>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* 7. FOOTER */}
       <footer

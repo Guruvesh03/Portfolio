@@ -82,6 +82,7 @@ export default function CornerMark({
   }, []);
 
   // Apply smoothed progress straight to DOM MotionValues (zero setState per frame)
+  const applyRef = useRef(() => {});
   useEffect(() => {
     const apply = (p) => {
       const m = metricsRef.current;
@@ -100,8 +101,8 @@ export default function CornerMark({
 
       const cp = clamp(p, 0, 1);
 
-      // Pure resting hero state
-      if (cp <= 0.004) {
+      // Pure resting hero state (exact match — zero drop!)
+      if (cp <= 0.001) {
         travelOpacity.set(0);
         pillWrapOpacity.set(0);
         pillTextOpacity.set(0);
@@ -112,7 +113,7 @@ export default function CornerMark({
       }
 
       // Fully docked in corner pill
-      if (cp >= 0.996) {
+      if (cp >= 0.998) {
         travelOpacity.set(0);
         pillWrapOpacity.set(1);
         pillTextOpacity.set(1);
@@ -127,10 +128,9 @@ export default function CornerMark({
       // Exponential scale interpolation feels perceptually even from 120px -> 14px
       const s = m.startScale * Math.pow(m.endScale / m.startScale, eased);
 
-      // Follow the real h1's position smoothly at the very start so there is zero jump
-      const startY = m.liveStartY;
+      // Track the real h1's UNCLAMPED live top so returning to the hero lands with zero drop
       travelX.set(lerp(m.startX, m.endX, eased));
-      travelY.set(lerp(startY, m.endY, eased));
+      travelY.set(lerp(m.liveStartY, m.endY, eased));
       travelScale.set(s);
       travelOpacity.set(1);
 
@@ -142,6 +142,7 @@ export default function CornerMark({
       setModeIfChanged('travel', cp >= 0.85);
     };
 
+    applyRef.current = apply;
     const unsub = smoothProgress.on('change', apply);
     return () => unsub();
   }, [
@@ -252,7 +253,8 @@ export default function CornerMark({
       metricsRef.current = {
         crossfade: false,
         startX: heroRect.left,
-        liveStartY: clamp(heroRect.top, navBottom, triggerTop),
+        // Keep unclamped at bottom so returning to hero always lands on the exact h1 pixel
+        liveStartY: Math.max(navBottom, heroRect.top),
         endX: pillTextRect.left,
         endY: pillTextRect.top,
         startScale: 1,
@@ -260,6 +262,8 @@ export default function CornerMark({
       };
 
       rawProgress.set(p);
+      // Keep liveStartY synced even if smoothProgress has nearly settled
+      applyRef.current(smoothProgress.get());
     };
 
     const schedule = () => {
@@ -371,7 +375,7 @@ export default function CornerMark({
       {!isPhotography && !reducedMotion && (
         <motion.div
           aria-hidden="true"
-          className="fixed top-0 left-0 z-[51] pointer-events-none select-none font-serif font-bold text-text tracking-[-0.03em] leading-none whitespace-nowrap"
+          className="fixed top-0 left-0 z-[51] pointer-events-none select-none font-serif font-bold text-text tracking-[-0.03em] leading-none whitespace-nowrap py-1"
           style={{
             fontFamily: 'var(--font-serif)',
             fontWeight: 700,

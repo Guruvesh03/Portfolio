@@ -23,10 +23,10 @@ const STACK_WINDOWS = [
 ];
 
 const HOME_STATIC_SLOTS = [
-  'sm:col-span-7',
-  'sm:col-span-5 sm:pt-8',
-  'sm:col-span-5',
-  'sm:col-span-7',
+  'sm:col-span-6 lg:col-span-3',
+  'sm:col-span-6 lg:col-span-3',
+  'sm:col-span-6 lg:col-span-3',
+  'sm:col-span-6 lg:col-span-3',
 ];
 
 function clamp(v, min, max) {
@@ -40,6 +40,7 @@ function StickyStackCard({
   scrollYProgress,
   width,
   offset,
+  sizes,
   onSelect,
 }) {
   const { start, end, tilt } = config;
@@ -88,6 +89,7 @@ function StickyStackCard({
       <FieldPhoto
         photo={photo}
         priority
+        sizes={sizes}
         onClick={() => onSelect(index)}
         captionOpacity={captionOpacity}
         shadowOpacity={focused ? 0 : shadowOpacity}
@@ -110,6 +112,7 @@ function StickyPhotoStage({ photos, onSelectPhoto, header }) {
   });
 
   const [layout, setLayout] = useState({
+    cols: 4,
     gap: 20,
     widths: photos.map(() => 240),
     offsets: STACK_WINDOWS.map(() => ({ x: 0, y: 0 })),
@@ -121,38 +124,58 @@ function StickyPhotoStage({ photos, onSelectPhoto, header }) {
       if (!container) return;
 
       const availW = container.clientWidth;
+      // 1024px+ -> 1 row of 4; 640-1023px -> 2x2 grid
+      const cols = window.innerWidth >= 1024 ? 4 : 2;
+      const rows = Math.ceil(photos.length / cols);
       const headerReserve = header ? HOME_HEADER_RESERVE : 0;
-      const availH = Math.max(
-        150,
-        window.innerHeight - NAV_CLEARANCE - STAGE_BOTTOM_PAD - headerReserve - CAPTION_RESERVE
-      );
+      const gap = cols === 4 ? 20 : 18;
+      const rowGap = cols === 4 ? 0 : 18;
 
-      const gap = availW < 820 ? 14 : 20;
-      const count = photos.length;
-      const slotW = (availW - gap * (count - 1)) / count;
+      const availH = Math.max(
+        180,
+        window.innerHeight - NAV_CLEARANCE - STAGE_BOTTOM_PAD - headerReserve - rowGap * (rows - 1)
+      );
+      const perRowPhotoMaxH = Math.max(100, Math.floor(availH / rows) - CAPTION_RESERVE);
+
+      const slotW = (availW - gap * (cols - 1)) / cols;
       const aspects = photos.map((p) =>
         p.width && p.height ? p.width / p.height : 0.75
       );
       const maxAspect = Math.max(...aspects);
 
-      // Fit full row below nav while preserving every photo's exact natural aspect ratio
-      const targetH = Math.max(120, Math.floor(Math.min(availH, slotW / maxAspect)));
-      const widths = aspects.map((a) => Math.floor(targetH * a));
-      const rowWidth = widths.reduce((sum, w) => sum + w, 0) + gap * (count - 1);
-      const centerX = rowWidth / 2;
+      // Fit full 4-up or 2x2 grid below nav while preserving exact natural aspect ratio
+      const targetH = Math.max(100, Math.floor(Math.min(perRowPhotoMaxH, slotW / maxAspect)));
+      const widths = aspects.map((a, i) => {
+        const halfNativeW = photos[i].width ? Math.floor(photos[i].width / 2) : 9999;
+        return Math.min(halfNativeW, Math.floor(targetH * a));
+      });
 
-      let cursorX = 0;
+      const gridWidth =
+        widths.slice(0, cols).reduce((sum, w) => sum + w, 0) + gap * (cols - 1);
+      const rowTotalH = targetH + CAPTION_RESERVE;
+      const gridTotalH = rowTotalH * rows + rowGap * (rows - 1);
+      const centerX = gridWidth / 2;
+      const centerY = gridTotalH / 2 - targetH / 2;
+
       const offsets = widths.map((w, i) => {
         const cfg = STACK_WINDOWS[i] || STACK_WINDOWS[STACK_WINDOWS.length - 1];
-        const slotCenterX = cursorX + w / 2;
-        cursorX += w + gap;
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+
+        let slotLeftX = 0;
+        for (let c = 0; c < col; c++) {
+          slotLeftX += widths[row * cols + c] + gap;
+        }
+        const slotCenterX = slotLeftX + w / 2;
+        const slotTopY = row * (rowTotalH + rowGap);
+
         return {
           x: Math.round(centerX + cfg.pileX - slotCenterX),
-          y: cfg.pileY,
+          y: Math.round((rows > 1 ? centerY : 0) + cfg.pileY - slotTopY),
         };
       });
 
-      setLayout({ gap, widths, offsets });
+      setLayout({ cols, gap, widths, offsets });
     };
 
     compute();
@@ -166,6 +189,11 @@ function StickyPhotoStage({ photos, onSelectPhoto, header }) {
       window.removeEventListener('resize', compute);
     };
   }, [photos, header]);
+
+  const sizes =
+    layout.cols === 4
+      ? '(min-width: 1280px) 280px, 25vw'
+      : '(min-width: 640px) 46vw, 100vw';
 
   return (
     // 155svh total = 100svh sticky stage + ~0.55svh quick scroll travel
@@ -181,8 +209,14 @@ function StickyPhotoStage({ photos, onSelectPhoto, header }) {
         <div ref={measureRef} className="w-full">
           {header && <div className="mb-4">{header}</div>}
           <div
-            className="flex items-start justify-center mx-auto"
-            style={{ gap: `${layout.gap}px` }}
+            className={`grid mx-auto justify-items-center items-start ${
+              layout.cols === 4 ? 'grid-cols-4' : 'grid-cols-2'
+            }`}
+            style={{
+              gap: `${layout.gap}px`,
+              width: 'fit-content',
+              maxWidth: '100%',
+            }}
           >
             {photos.map((photo, index) => (
               <StickyStackCard
@@ -193,6 +227,7 @@ function StickyPhotoStage({ photos, onSelectPhoto, header }) {
                 scrollYProgress={scrollYProgress}
                 width={layout.widths[index] || 220}
                 offset={layout.offsets[index] || { x: 0, y: 0 }}
+                sizes={sizes}
                 onSelect={onSelectPhoto}
               />
             ))}
@@ -203,7 +238,15 @@ function StickyPhotoStage({ photos, onSelectPhoto, header }) {
   );
 }
 
-function CoverRevealCard({ photo, index, onSelect, priority = false }) {
+export function CoverRevealCard({
+  photo,
+  index,
+  onSelect,
+  priority = false,
+  showCaption = true,
+  sizes = '100vw',
+  className = '',
+}) {
   const cardRef = useRef(null);
   const progress = useMotionValue(0);
   const [revealed, setRevealed] = useState(false);
@@ -263,13 +306,15 @@ function CoverRevealCard({ photo, index, onSelect, priority = false }) {
   }, [progress]);
 
   return (
-    <div ref={cardRef}>
+    <div ref={cardRef} className={className}>
       <FieldPhoto
         photo={photo}
         priority={priority}
+        showCaption={showCaption}
+        sizes={sizes}
         onClick={() => onSelect(index)}
         coverY={coverY}
-        captionOpacity={captionOpacity}
+        captionOpacity={showCaption ? captionOpacity : undefined}
         interactive={revealed || focused}
         forceVisible={focused}
         onFocus={() => setFocused(true)}
@@ -282,7 +327,6 @@ function CoverRevealCard({ photo, index, onSelect, priority = false }) {
 export default function FieldNoteStack({
   photos,
   onSelectPhoto,
-  variant = 'home',
   stageHeader = null,
 }) {
   const reducedMotion = useReducedMotion();
@@ -300,52 +344,38 @@ export default function FieldNoteStack({
 
   // Reduced motion: normal static layout, no pin, no stack, no covers
   if (reducedMotion) {
-    if (variant === 'home') {
-      return (
-        <div>
-          {stageHeader && <div className="mb-8">{stageHeader}</div>}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
-            {photos.slice(0, 4).map((photo, index) => (
-              <div key={photo.id || photo.src} className={HOME_STATIC_SLOTS[index]}>
-                <FieldPhoto
-                  photo={photo}
-                  priority
-                  onClick={() => onSelectPhoto(index)}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      );
-    }
-
     return (
-      <div className="columns-1 sm:columns-2 lg:columns-2 gap-8 space-y-8">
-        {photos.map((photo, index) => (
-          <div key={photo.id || photo.src} className="break-inside-avoid">
-            <FieldPhoto
-              photo={photo}
-              priority={index < 4}
-              onClick={() => onSelectPhoto(index)}
-            />
-          </div>
-        ))}
+      <div>
+        {stageHeader && <div className="mb-8">{stageHeader}</div>}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
+          {photos.slice(0, 4).map((photo, index) => (
+            <div key={photo.id || photo.src} className={HOME_STATIC_SLOTS[index]}>
+              <FieldPhoto
+                photo={photo}
+                priority
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 46vw, 100vw"
+                onClick={() => onSelectPhoto(index)}
+              />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
-  // Below 640px (both Home and Photography): no stack or pin; cover reveal per photo
+  // Below 640px: no stack or pin; cover reveal per photo
   if (!isDesktop) {
     return (
       <div>
         {stageHeader && <div className="mb-6">{stageHeader}</div>}
         <div className="space-y-8">
-          {photos.map((photo, index) => (
+          {photos.slice(0, 4).map((photo, index) => (
             <CoverRevealCard
               key={photo.id || photo.src}
               photo={photo}
               index={index}
-              priority={variant === 'home' || index < 2}
+              priority
+              sizes="100vw"
               onSelect={onSelectPhoto}
             />
           ))}
@@ -354,46 +384,12 @@ export default function FieldNoteStack({
     );
   }
 
-  // Home (>= 640px): sticky 4-photo print stack stage
-  if (variant === 'home') {
-    return (
-      <StickyPhotoStage
-        photos={photos.slice(0, 4)}
-        onSelectPhoto={onSelectPhoto}
-        header={stageHeader}
-      />
-    );
-  }
-
-  // Photography (>= 640px): first 4 photos in sticky stage + lower photos in masonry with cover reveal
-  const topPhotos = photos.slice(0, 4);
-  const lowerPhotos = photos.slice(4);
-
+  // Home (>= 640px): sticky 4-photo print stack (1x4 >= 1024px, 2x2 640-1023px)
   return (
-    <div className="space-y-16">
-      <StickyPhotoStage
-        photos={topPhotos}
-        onSelectPhoto={onSelectPhoto}
-        header={null}
-      />
-
-      {lowerPhotos.length > 0 && (
-        <div className="columns-1 sm:columns-2 lg:columns-2 gap-8 space-y-8">
-          {lowerPhotos.map((photo, offsetIdx) => {
-            const realIndex = offsetIdx + 4;
-            return (
-              <div key={photo.id || photo.src} className="break-inside-avoid">
-                <CoverRevealCard
-                  photo={photo}
-                  index={realIndex}
-                  priority={false}
-                  onSelect={onSelectPhoto}
-                />
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
+    <StickyPhotoStage
+      photos={photos.slice(0, 4)}
+      onSelectPhoto={onSelectPhoto}
+      header={stageHeader}
+    />
   );
 }

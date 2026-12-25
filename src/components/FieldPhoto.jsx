@@ -8,6 +8,7 @@ export default function FieldPhoto({
   priority = false,
   className = '',
   showCaption = true,
+  sizes = '(min-width: 1024px) 33vw, 100vw',
   captionOpacity,
   shadowOpacity,
   coverY,
@@ -19,6 +20,19 @@ export default function FieldPhoto({
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const aspectRatio = photo.width && photo.height ? `${photo.width} / ${photo.height}` : '4 / 3';
+
+  // Accurate srcSet descriptors using actual gridWidth/width (no duplicate entries)
+  const gridW = photo.gridWidth || photo.width;
+  const srcSetParts = [];
+  if (photo.grid && photo.grid !== photo.src && gridW && gridW !== photo.width) {
+    srcSetParts.push(`${photo.grid} ${gridW}w`);
+  }
+  if (photo.src && photo.width) {
+    srcSetParts.push(`${photo.src} ${photo.width}w`);
+  }
+  const srcSet = srcSetParts.length > 0 ? srcSetParts.join(', ') : undefined;
+  const defaultSrc =
+    srcSetParts.length > 1 ? photo.grid || photo.src : photo.src || photo.grid;
 
   return (
     <figure className={`group flex flex-col ${className}`}>
@@ -60,9 +74,9 @@ export default function FieldPhoto({
         >
           {!hasError ? (
             <img
-              src={photo.grid || photo.src}
-              srcSet={`${photo.grid || photo.src} 2000w, ${photo.src} ${photo.width}w`}
-              sizes="(min-width: 1024px) 33vw, 100vw"
+              src={defaultSrc}
+              srcSet={srcSet}
+              sizes={sizes}
               alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
               width={photo.width}
               height={photo.height}
@@ -70,7 +84,7 @@ export default function FieldPhoto({
               decoding="async"
               onLoad={() => setIsLoaded(true)}
               onError={() => setHasError(true)}
-              className={`w-full h-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${
+              className={`block w-full h-full object-contain transition-opacity duration-300 motion-reduce:transition-none ${
                 isLoaded ? 'opacity-100' : 'opacity-0'
               }`}
             />

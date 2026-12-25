@@ -44,15 +44,21 @@ function measureLineBands(el) {
   }));
 }
 
-export default function InkTitle({ children, className = '' }) {
+export default function InkTitle({
+  children,
+  className = '',
+  progress: externalProgress = null,
+}) {
   const ref = useRef(null);
   const linesRef = useRef([{ top: 0, height: 40 }]);
   const reducedMotion = useReducedMotion();
 
-  const { scrollYProgress } = useScroll({
+  const { scrollYProgress: internalProgress } = useScroll({
     target: ref,
     offset: ['start 85%', 'start 50%'],
   });
+
+  const activeProgress = externalProgress || internalProgress;
 
   const paintInk = useCallback((progress) => {
     const el = ref.current;
@@ -99,7 +105,7 @@ export default function InkTitle({ children, className = '' }) {
 
     const remeasure = () => {
       linesRef.current = measureLineBands(el);
-      paintInk(scrollYProgress.get());
+      paintInk(activeProgress.get());
     };
 
     remeasure();
@@ -115,9 +121,9 @@ export default function InkTitle({ children, className = '' }) {
       ro?.disconnect();
       window.removeEventListener('resize', remeasure);
     };
-  }, [reducedMotion, paintInk, scrollYProgress]);
+  }, [reducedMotion, paintInk, activeProgress]);
 
-  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+  useMotionValueEvent(activeProgress, 'change', (latest) => {
     if (!reducedMotion) {
       paintInk(latest);
     }

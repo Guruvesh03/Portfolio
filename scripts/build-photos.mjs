@@ -329,12 +329,25 @@ async function main() {
   ];
 
   const heroPortraitOnly = process.argv.includes('--hero-portrait');
+  const metaOnly = process.argv.includes('--meta-only');
 
   let processedPhotos = [];
-  if (heroPortraitOnly) {
+  if (heroPortraitOnly || metaOnly) {
     const existing = await import('../src/data/photos.js');
-    processedPhotos = existing.photos;
-    console.log('Skipping gallery and OG images (--hero-portrait).');
+    const defsById = new Map(photoDefinitions.map((d) => [d.id, d]));
+    processedPhotos = existing.photos.map((p) => {
+      const def = defsById.get(p.id);
+      return {
+        ...p,
+        ...(def?.story ? { story: def.story } : {}),
+        ...(def?.light ? { light: def.light } : {}),
+      };
+    });
+    console.log(
+      metaOnly
+        ? 'Updating photo metadata only (--meta-only).'
+        : 'Skipping gallery and OG images (--hero-portrait).'
+    );
   } else {
     for (const item of photoDefinitions) {
       const res = await processPhoto(item);
@@ -342,9 +355,19 @@ async function main() {
     }
   }
 
-  const heroData = await buildHero();
-  const portraitData = await buildPortrait();
-  const ogData = heroPortraitOnly ? { src: '/og-image.jpg', sizeKb: 'unchanged' } : await buildOgImage();
+  let heroData;
+  let portraitData;
+  let ogData;
+  if (metaOnly) {
+    const existing = await import('../src/data/photos.js');
+    heroData = existing.heroImage;
+    portraitData = existing.portraitImage;
+    ogData = { src: '/og-image.jpg', sizeKb: 'unchanged' };
+  } else {
+    heroData = await buildHero();
+    portraitData = await buildPortrait();
+    ogData = heroPortraitOnly ? { src: '/og-image.jpg', sizeKb: 'unchanged' } : await buildOgImage();
+  }
 
   await exiftool.end();
 
@@ -356,8 +379,14 @@ export const portraitImage = ${JSON.stringify(portraitData, null, 2)};
 
 export const photos = [
 ${processedPhotos
-  .map(
-    (p) => `  {
+  .map((p) => {
+    const optionalLines = [
+      p.story ? `    story: ${JSON.stringify(p.story)},` : null,
+      p.light ? `    light: ${JSON.stringify(p.light)},` : null,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    return `  {
     id: ${JSON.stringify(p.id)},
     title: ${JSON.stringify(p.title)},
     src: ${JSON.stringify(p.src)},
@@ -368,11 +397,11 @@ ${processedPhotos
     gridHeight: ${p.gridHeight},
     alt: ${JSON.stringify(p.alt)},
     caption: ${JSON.stringify(p.caption)},
-    year: ${JSON.stringify(p.year)},
+    year: ${JSON.stringify(p.year)},${optionalLines ? `\n${optionalLines}` : ''}
     teaser: ${p.teaser},
     blur: ${JSON.stringify(p.blur)}
-  }`
-  )
+  }`;
+  })
   .join(',\n')}
 ];
 `;

@@ -134,7 +134,7 @@ export default function Navbar({ revealContent = true, introSkipped = false }) {
         initial={false}
         animate={{ opacity: revealContent ? 1 : 0 }}
         transition={{
-          duration: reducedMotion || introSkipped ? 0 : 0.4,
+          duration: reducedMotion || introSkipped ? 0 : 0.5,
           ease: [0.2, 0.7, 0.2, 1],
         }}
         style={{

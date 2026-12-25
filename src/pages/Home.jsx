@@ -11,7 +11,9 @@ export default function Home({
   heroHeadingRef,
   heroWord1Ref,
   heroWord2Ref,
+  heroImgRef,
   introActive = false,
+  splitStarted = false,
   revealContent = true,
   introSkipped = false,
   heroHiddenByMark = false,
@@ -47,7 +49,8 @@ export default function Home({
         {/* Photo band: full-width, desktop 55svh (min 320px), mobile 60svh */}
         <div className="relative w-full h-[60svh] md:h-[55svh] min-h-[320px] overflow-hidden bg-surface">
           {!heroImgFailed ? (
-            <img
+            <motion.img
+              ref={heroImgRef}
               src={heroImage.src}
               width={heroImage.width}
               height={heroImage.height}
@@ -56,8 +59,21 @@ export default function Home({
               decoding="async"
               onError={() => setHeroImgFailed(true)}
               className="w-full h-full object-cover"
+              initial={false}
+              animate={{
+                scale: reducedMotion || introSkipped || (!introActive && !splitStarted)
+                  ? 1
+                  : splitStarted
+                  ? 1
+                  : 1.06,
+              }}
+              transition={{
+                duration: reducedMotion || introSkipped || !splitStarted ? 0 : 0.95,
+                ease: [0.65, 0, 0.35, 1],
+              }}
               style={{
                 objectPosition: 'var(--hero-pos, var(--hero-pos-desktop))',
+                transformOrigin: 'center center',
               }}
             />
           ) : (
@@ -119,13 +135,13 @@ export default function Home({
               </span>
             </h1>
 
-            {/* Row with two sides: left intro/status, right buttons (fade in 1.0-1.4s after intro) */}
+            {/* Row with two sides: left intro/status, right buttons (fade in 2.1-2.6s) */}
             <motion.div
               className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8"
               initial={false}
               animate={{ opacity: revealContent ? 1 : 0 }}
               transition={{
-                duration: reducedMotion || introSkipped ? 0 : 0.4,
+                duration: reducedMotion || introSkipped ? 0 : 0.5,
                 ease: [0.2, 0.7, 0.2, 1],
               }}
             >

@@ -58,6 +58,12 @@ export default function CornerMark({
   const pillWrapOpacity = useMotionValue(isPhotography ? 1 : 0);
 
   const updateHeroHidden = (hidden) => {
+    // Write hero <h1> opacity synchronously in the same paint frame as travelOpacity
+    // so there is never a 1-frame blink or double-flash from async React setState.
+    const heroEl = heroRef?.current;
+    if (heroEl && !introActive) {
+      heroEl.style.opacity = hidden ? '0' : '1';
+    }
     if (heroHiddenRef.current !== hidden) {
       heroHiddenRef.current = hidden;
       onHeroHiddenChange?.(hidden);
@@ -174,6 +180,8 @@ export default function CornerMark({
     }
 
     if (introActive) {
+      const heroEl = heroRef?.current;
+      if (heroEl) heroEl.style.opacity = '0';
       updateHeroHidden(false);
       metricsRef.current = null;
       rawProgress.jump(0);
@@ -306,10 +314,12 @@ export default function CornerMark({
 
   useEffect(() => {
     return () => {
+      const heroEl = heroRef?.current;
+      if (heroEl) heroEl.style.opacity = '';
       heroHiddenRef.current = false;
       onHeroHiddenChange?.(false);
     };
-  }, [onHeroHiddenChange]);
+  }, [heroRef, onHeroHiddenChange]);
 
   const labelText = isCompact ? 'GB' : 'Guruvesh Bachhav';
 

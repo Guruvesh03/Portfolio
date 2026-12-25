@@ -5,6 +5,7 @@ import { projects } from '../data/projects';
 import { heroImage, portraitImage, photos } from '../data/photos';
 import EditableField from '../components/EditableField';
 import ChapterHeading from '../components/ChapterHeading';
+import CopyEmailControl from '../components/CopyEmailControl';
 import FieldNoteStack from '../components/FieldNoteStack';
 import InkTitle from '../components/InkTitle';
 import Lightbox from '../components/Lightbox';
@@ -721,12 +722,7 @@ export default function Home({
                 <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[120px]">
                   Email:
                 </span>
-                <a
-                  href="mailto:guruveshbachhav@gmail.com"
-                  className="min-h-[44px] inline-flex items-center text-text hover:text-accent border-b border-line hover:border-accent pb-0.5 transition-colors focus-visible:outline-none"
-                >
-                  guruveshbachhav@gmail.com
-                </a>
+                <CopyEmailControl email="guruveshbachhav@gmail.com" />
               </div>
               <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
                 <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[120px]">

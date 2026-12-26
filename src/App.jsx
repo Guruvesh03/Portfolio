@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
-import Navbar from './components/Navbar';
-import CornerMark from './components/CornerMark';
+import UnifiedNav from './components/UnifiedNav';
 import IntroLoader from './components/IntroLoader';
 import Home from './pages/Home';
 import Photography from './pages/Photography';
@@ -61,11 +60,26 @@ function ScrollHandler() {
 
   useEffect(() => {
     if (hash) {
-      const element = document.querySelector(hash);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth' });
-        return;
-      }
+      let cancelled = false;
+      let timerId = null;
+
+      const scrollToHash = (attemptsLeft) => {
+        if (cancelled) return;
+        const element = document.querySelector(hash);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+        if (attemptsLeft > 0) {
+          timerId = setTimeout(() => scrollToHash(attemptsLeft - 1), 60);
+        }
+      };
+
+      requestAnimationFrame(() => scrollToHash(6));
+      return () => {
+        cancelled = true;
+        if (timerId !== null) clearTimeout(timerId);
+      };
     }
     window.scrollTo(0, 0);
   }, [pathname, hash]);
@@ -112,16 +126,14 @@ export default function App() {
           onSkip={handleIntroSkip}
         />
       )}
-      <CornerMark
+      <UnifiedNav
         heroRef={heroHeadingRef}
         heroWord1Ref={heroWord1Ref}
         heroWord2Ref={heroWord2Ref}
         introActive={introState.loaderActive}
-        onHeroHiddenChange={setHeroHiddenByMark}
-      />
-      <Navbar
         revealContent={introState.revealContent}
         introSkipped={introState.skipped}
+        onHeroHiddenChange={setHeroHiddenByMark}
       />
       <div className="flex-1">
         <Routes>

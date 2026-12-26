@@ -10,6 +10,7 @@ import CopyEmailControl from '../components/CopyEmailControl';
 import { CoverRevealCard } from '../components/FieldNoteStack';
 import FieldPhoto from '../components/FieldPhoto';
 import FieldRecord from '../components/FieldRecord';
+import Greeting from '../components/Greeting';
 import LedgerDraw from '../components/LedgerDraw';
 import Lightbox from '../components/Lightbox';
 import MarkerHighlight from '../components/MarkerHighlight';
@@ -75,10 +76,10 @@ export default function Home({
         aria-label="Hero"
         className="relative w-full border-b border-line bg-bg"
       >
-        {/* Photo band: full-width, desktop 55svh (min 320px), mobile 60svh */}
+        {/* Photo band: sized so greeting, name, intro, role line and CTAs fit comfortably on 1366x768 and 390x844 */}
         <div
           ref={heroBandRef}
-          className={`relative w-full h-[60svh] md:h-[55svh] min-h-[320px] overflow-hidden ${
+          className={`relative w-full h-[46svh] md:h-[46svh] min-h-[280px] max-h-[470px] overflow-hidden ${
             introActive ? 'bg-bg' : 'bg-surface'
           }`}
         >
@@ -89,7 +90,7 @@ export default function Home({
               width={heroImage.width}
               height={heroImage.height}
               alt=""
-              fetchPriority="high"
+              fetchpriority="high"
               decoding="async"
               onError={() => setHeroImgFailed(true)}
               className="w-full h-full object-cover"
@@ -129,17 +130,30 @@ export default function Home({
 
         {/* Below the photo, a solid block with background --bg, max-width 1200px */}
         <div className="w-full bg-bg">
-          <div className="max-w-[1200px] mx-auto px-6 pt-8 pb-12 md:pt-10 md:pb-14">
+          <div className="max-w-[1200px] mx-auto px-6 pt-5 pb-9 md:pt-7 md:pb-11">
+            {/* Cycling greeting above the hero name (starts after loader ends) */}
+            <motion.div
+              initial={false}
+              animate={{ opacity: revealContent ? 1 : 0 }}
+              transition={{
+                duration: reducedMotion || introSkipped ? 0 : 0.5,
+                ease: [0.2, 0.7, 0.2, 1],
+              }}
+              className="mb-1"
+            >
+              <Greeting active={!introActive && revealContent} />
+            </motion.div>
+
             {/* H1 in Fraunces weight 700, letter-spacing -0.03em, line-height 1, color --text */}
             <h1
               ref={heroHeadingRef}
-              className="font-serif font-bold text-text tracking-tight text-left select-none mb-6"
+              className="font-serif font-bold text-text tracking-tight text-left select-none mb-4 md:mb-5"
               style={{
                 fontFamily: 'var(--font-serif)',
                 fontWeight: 700,
                 letterSpacing: '-0.03em',
                 lineHeight: 1,
-                fontSize: 'clamp(2.75rem, 9.5vw, 9rem)',
+                fontSize: 'clamp(2.6rem, 8.2vw, 7.75rem)',
                 opacity: introActive || heroHiddenByMark ? 0 : 1,
               }}
             >
@@ -157,9 +171,9 @@ export default function Home({
               </span>
             </h1>
 
-            {/* Row with two sides: left intro/status, right buttons (fade in 2.1-2.6s) */}
+            {/* Row with two sides: left intro/role line, right buttons (fade in 2.1-2.6s) */}
             <motion.div
-              className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8"
+              className="flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-8"
               initial={false}
               animate={{ opacity: revealContent ? 1 : 0 }}
               transition={{
@@ -167,17 +181,20 @@ export default function Home({
                 ease: [0.2, 0.7, 0.2, 1],
               }}
             >
-              {/* Left side: two-line intro in Hanken Grotesk max-w-[34rem], then mono status line with accent dot */}
-              <div className="max-w-[34rem] space-y-3">
-                <p className="font-sans text-base md:text-lg text-text/90 font-light leading-relaxed">
+              {/* Left side: intro in Hanken Grotesk, then readable role line with inline accent dot */}
+              <div className="w-full min-w-0 max-w-[40rem] space-y-2.5">
+                <p className="font-sans text-base md:text-lg text-text/95 font-light leading-relaxed">
                   Software developer building web applications, APIs and data-driven tools.
                 </p>
-                <div className="flex items-center gap-2 font-mono text-xs md:text-sm text-muted flex-wrap">
-                  <span className="w-2 h-2 rounded-full bg-accent inline-block flex-shrink-0" aria-hidden="true" />
+                <p className="flex items-start gap-2.5 font-sans text-sm md:text-[15px] text-muted leading-relaxed">
+                  <span
+                    className="w-2 h-2 rounded-full bg-accent inline-block flex-shrink-0 mt-[0.48em]"
+                    aria-hidden="true"
+                  />
                   <span>
-                    Final-year Computer Engineering &middot; Nashik &middot; Graduating 2027 &middot; Open to software developer roles
+                    Final-year Computer Engineering student, graduating 2027, looking for Python backend roles.
                   </span>
-                </div>
+                </p>
               </div>
 
               {/* Right side: two pill buttons, mono-free, with arrow icon ↗ at end */}
@@ -208,7 +225,7 @@ export default function Home({
       <section
         id="about"
         aria-label="About"
-        className="w-full bg-surface-2 py-28 border-b border-line"
+        className="w-full bg-surface-2 py-28 border-b border-line scroll-mt-[80px]"
       >
         <div className="max-w-[1200px] mx-auto px-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
@@ -375,7 +392,7 @@ export default function Home({
       <section
         id="work"
         aria-label="Selected work"
-        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
+        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
       >
         <div className="mb-12 md:mb-16">
           <ChapterHeading from="02" to="03" label="selected work" />
@@ -393,7 +410,7 @@ export default function Home({
       <section
         id="stack"
         aria-label="Stack"
-        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
+        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">
@@ -409,7 +426,7 @@ export default function Home({
       <section
         id="field-notes"
         aria-label="Field notes"
-        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
+        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
       >
         <div className="mb-12 md:mb-16">
           <ChapterHeading from="04" to="05" label="field notes" />
@@ -532,7 +549,7 @@ export default function Home({
       <section
         id="contact"
         aria-label="Contact"
-        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line"
+        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">

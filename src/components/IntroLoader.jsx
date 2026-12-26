@@ -535,7 +535,7 @@ export default function IntroLoader({
             fontWeight: 700,
             letterSpacing: '-0.03em',
             lineHeight: 1,
-            fontSize: 'clamp(2.75rem, 9.5vw, 9rem)',
+            fontSize: 'clamp(2.6rem, 8.2vw, 7.75rem)',
             width: targetWidth ? `${targetWidth}px` : undefined,
             visibility: stage === 'measuring' ? 'hidden' : 'visible',
             willChange: 'transform, opacity',

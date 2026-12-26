@@ -180,11 +180,11 @@ export default function Home({
                 </div>
               </div>
 
-              {/* Right side: two buttons, rectangular (radius 2px), mono-free, with arrow icon ↗ at end */}
+              {/* Right side: two pill buttons, mono-free, with arrow icon ↗ at end */}
               <div className="flex items-center gap-4 flex-wrap flex-shrink-0">
                 <a
                   href="#work"
-                  className="min-h-[44px] px-5 py-2.5 rounded-[2px] border border-accent text-accent hover:bg-[rgba(93,187,99,0.12)] transition-colors font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none"
+                  className="min-h-[44px] px-6 py-2.5 rounded-full border border-accent text-accent hover:bg-[rgba(93,187,99,0.12)] transition-colors font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <span>View work</span>
                   <span aria-hidden="true">&#x2197;</span>
@@ -193,7 +193,7 @@ export default function Home({
                   href="/resume.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-5 py-2.5 rounded-[2px] bg-surface text-text hover:bg-surface-2 border border-line transition-colors font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none"
+                  className="min-h-[44px] px-6 py-2.5 rounded-full bg-surface text-text hover:bg-surface-2 border border-line transition-colors font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <span>Resume</span>
                   <span aria-hidden="true">&#x2197;</span>
@@ -521,7 +521,7 @@ export default function Home({
           </p>
           <Link
             to="/photography"
-            className="min-h-[44px] inline-flex items-center font-mono text-xs uppercase tracking-wider text-text hover:text-accent border-b border-accent pb-0.5 transition-colors self-start sm:self-auto"
+            className="min-h-[44px] inline-flex items-center font-mono text-xs uppercase tracking-wider text-text hover:text-accent border-b border-accent pb-0.5 transition-colors self-start sm:self-auto whitespace-nowrap shrink-0"
           >
             See all field notes &rarr;
           </Link>

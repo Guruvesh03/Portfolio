@@ -109,6 +109,8 @@ function computePhotoGeometry(heroBandEl, heroImgEl, nameTop) {
   const startScale = frameW / Math.max(1, imgW);
   const startX = frameLeft - imgLeft;
   const startY = frameTop - imgTop;
+  // Scale CSS clip-path corner radius so small resting preview shows exact 6px visual radius
+  const startClipRadius = Math.round(6 / Math.max(0.01, startScale));
 
   return {
     bandRect: {
@@ -124,7 +126,9 @@ function computePhotoGeometry(heroBandEl, heroImgEl, nameTop) {
     startX,
     startY,
     startScale,
-    endClip: `inset(${clipTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px)`,
+    startClipHidden: `inset(${Math.round(imgH)}px 0px 0px 0px round ${startClipRadius}px)`,
+    startClipOpen: `inset(0px 0px 0px 0px round ${startClipRadius}px)`,
+    endClip: `inset(${clipTop}px ${clipRight}px ${clipBottom}px ${clipLeft}px round 0px)`,
   };
 }
 
@@ -416,7 +420,7 @@ export default function IntroLoader({
             x: photoGeo.startX,
             y: photoGeo.startY,
             scale: photoGeo.startScale,
-            clipPath: 'inset(100% 0px 0px 0px)',
+            clipPath: photoGeo.startClipHidden,
           }}
           animate={
             isExpanding
@@ -430,7 +434,7 @@ export default function IntroLoader({
                   x: photoGeo.startX,
                   y: photoGeo.startY,
                   scale: photoGeo.startScale,
-                  clipPath: isFrameWiped ? 'inset(0px 0px 0px 0px)' : 'inset(100% 0px 0px 0px)',
+                  clipPath: isFrameWiped ? photoGeo.startClipOpen : photoGeo.startClipHidden,
                 }
           }
           transition={

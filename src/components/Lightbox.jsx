@@ -122,7 +122,7 @@ export default function Lightbox({
                 width={currentPhoto.width}
                 height={currentPhoto.height}
                 decoding="async"
-                className="max-w-full max-h-[70vh] object-contain border border-line bg-surface"
+                className="block w-auto h-auto max-w-full max-h-[70vh] object-contain rounded-[var(--radius-photo)]"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                   e.currentTarget.nextSibling.style.display = 'flex';
@@ -130,7 +130,7 @@ export default function Lightbox({
               />
               <div
                 style={{ display: 'none', width: '320px', height: '240px' }}
-                className="items-center justify-center bg-surface border border-line text-muted font-mono text-xs flex-col p-4 text-center"
+                className="items-center justify-center rounded-[var(--radius-photo)] bg-surface text-muted font-mono text-xs flex-col p-4 text-center"
               >
                 <span>[Photo missing: {currentPhoto.src.split('/').pop()}]</span>
               </div>
@@ -148,7 +148,7 @@ export default function Lightbox({
           </div>
 
           {/* Bottom Bar: Title, Place & Year, Story, Light & Look closer */}
-          <div className="max-w-5xl w-full mx-auto pt-4 border-t border-line max-h-[26vh] overflow-y-auto flex flex-col gap-2">
+          <div className="scrollbar-none max-w-5xl w-full mx-auto pt-4 border-t border-line max-h-[26vh] overflow-y-auto flex flex-col gap-2">
             <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
               <div className="font-serif text-lg text-text leading-tight">
                 {currentPhoto.title}

@@ -126,7 +126,7 @@ export default function CopyEmailControl({ email }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="min-h-[36px] px-3 py-1.5 rounded-[2px] border border-line text-muted hover:text-accent hover:border-accent bg-transparent font-mono text-[11px] uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg cursor-pointer shrink-0"
+          className="min-h-[36px] px-4 py-1.5 rounded-full border border-line text-muted hover:text-accent hover:border-accent bg-transparent font-mono text-[11px] uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg cursor-pointer shrink-0"
         >
           Copy email
         </button>
@@ -141,7 +141,7 @@ export default function CopyEmailControl({ email }) {
                 : { opacity: 0, scale: 1.12, rotate: -4 }
             }
             animate={stampControls}
-            className="pointer-events-none select-none absolute bottom-[calc(100%+6px)] right-0 sm:bottom-auto sm:top-0 sm:bottom-0 sm:my-auto sm:right-auto sm:left-[calc(100%+18px)] h-fit w-max z-20"
+            className="pointer-events-none select-none absolute bottom-[calc(100%+6px)] right-0 lg:bottom-auto lg:top-0 lg:bottom-0 lg:my-auto lg:right-auto lg:left-[calc(100%+18px)] h-fit w-max z-20"
             style={{ transformOrigin: 'center center' }}
           >
             <div className="relative px-2.5 py-1 flex flex-col items-center justify-center font-mono uppercase leading-none text-[#5dbb63]/80">

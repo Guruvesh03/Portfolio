@@ -45,89 +45,111 @@ function WorkCard({
   const cardShell = (
     <motion.button
       type="button"
-      layoutId={reducedMotion ? undefined : `work-card-${project.id}`}
-      transition={{ duration: CASE_DURATION, ease: CASE_EASE }}
       onClick={(e) => onOpen(project, e.currentTarget)}
       data-cursor="view"
       aria-haspopup="dialog"
-      className={`group w-full text-left flex flex-col justify-between bg-surface border border-line hover:border-accent/55 rounded-none transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg cursor-pointer ${
-        featured ? 'p-6 sm:p-8 md:p-10 min-h-[240px]' : 'p-5 sm:p-6 h-full'
+      className={`group relative w-full text-left flex flex-col justify-between bg-transparent hover:bg-text/[0.025] border-t border-line rounded-[var(--radius-photo)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg cursor-pointer ${
+        featured
+          ? 'pt-7 sm:pt-9 pb-8 sm:pb-10 px-2 sm:px-3 -mx-2 sm:-mx-3 w-[calc(100%+16px)] sm:w-[calc(100%+24px)]'
+          : 'pt-6 pb-7 px-2 -mx-2 w-[calc(100%+16px)] h-full'
       } ${isHiddenForModal ? 'opacity-0 pointer-events-none' : ''}`}
     >
-      <div className="space-y-4">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3 flex-wrap min-w-0">
-            <span className="font-mono text-xs text-accent tabular-nums">
-              {project.number}
-            </span>
-            {project.status && (
-              <EditableField
-                value={project.status}
-                className="text-[11px] uppercase tracking-wider font-mono text-muted border border-line px-2 py-0.5 rounded-none"
-              />
+      {/* Top accent hairline sweeping across on hover/focus */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[-1px] left-0 right-0 h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 motion-safe:group-focus-visible:scale-x-100"
+      />
+
+      <div className={featured ? 'flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-8' : 'space-y-4'}>
+        {/* Large editorial journal index number */}
+        <span
+          className={`font-serif font-light tabular-nums leading-none text-accent/80 group-hover:text-accent transition-colors shrink-0 ${
+            featured
+              ? 'text-4xl sm:text-5xl md:text-[3.5rem] sm:min-w-[4.25rem]'
+              : 'text-3xl sm:text-[2.25rem] block'
+          }`}
+        >
+          {project.number}
+        </span>
+
+        <div className="flex-1 min-w-0 space-y-3.5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 space-y-1.5">
+              {project.status && (
+                <EditableField
+                  value={project.status}
+                  className="block text-[11px] uppercase tracking-[0.14em] font-mono text-muted"
+                />
+              )}
+              <div className="relative inline-block max-w-full">
+                <InkTitle
+                  className={`font-serif font-normal pb-0.5 break-words ${
+                    featured
+                      ? 'text-3xl sm:text-4xl md:text-[2.6rem] leading-[1.08]'
+                      : 'text-2xl sm:text-[1.6rem] leading-[1.14]'
+                  }`}
+                >
+                  {project.title}
+                </InkTitle>
+                <span
+                  className="absolute left-0 bottom-0 w-full h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 pointer-events-none"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+
+            {featured && (
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-muted group-hover:text-accent transition-colors whitespace-nowrap shrink-0 pt-1"
+              >
+                Open <span className="transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
+              </span>
             )}
           </div>
-          <span
-            aria-hidden="true"
-            className="font-mono text-[11px] text-muted group-hover:text-accent transition-colors shrink-0"
-          >
-            [ open ]
-          </span>
-        </div>
 
-        <div className="relative inline-block max-w-full">
-          <InkTitle
-            className={`font-serif font-normal pb-0.5 break-words ${
-              featured
-                ? 'text-3xl sm:text-4xl md:text-[2.6rem] leading-[1.08]'
-                : 'text-xl sm:text-2xl leading-[1.15]'
-            }`}
-          >
-            {project.title}
-          </InkTitle>
-          <span
-            className="absolute left-0 bottom-0 w-full h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 pointer-events-none"
-            aria-hidden="true"
-          />
-        </div>
+          {project.description && (
+            HIGHLIGHT_PHRASES[project.id] ? (
+              <MarkerHighlight
+                as="p"
+                text={project.description}
+                phrase={HIGHLIGHT_PHRASES[project.id]}
+                mode="scroll"
+                className={`font-sans text-muted leading-relaxed font-light ${
+                  featured ? 'text-sm sm:text-base max-w-[62ch]' : 'text-sm line-clamp-4'
+                }`}
+              />
+            ) : (
+              <p
+                className={`font-sans text-muted leading-relaxed font-light ${
+                  featured
+                    ? 'text-sm sm:text-base max-w-[62ch]'
+                    : 'text-sm line-clamp-4'
+                }`}
+              >
+                {project.description}
+              </p>
+            )
+          )}
 
-        {project.description && (
-          HIGHLIGHT_PHRASES[project.id] ? (
-            <MarkerHighlight
-              as="p"
-              text={project.description}
-              phrase={HIGHLIGHT_PHRASES[project.id]}
-              mode="scroll"
-              className={`font-sans text-muted leading-relaxed ${
-                featured ? 'text-sm sm:text-base max-w-2xl' : 'text-sm line-clamp-4'
-              }`}
-            />
-          ) : (
-            <p
-              className={`font-sans text-muted leading-relaxed ${
-                featured
-                  ? 'text-sm sm:text-base max-w-2xl'
-                  : 'text-sm line-clamp-4'
-              }`}
-            >
-              {project.description}
-            </p>
-          )
-        )}
-      </div>
-
-      {project.stack && project.stack.length > 0 && (
-        <div className="mt-6 pt-4 border-t border-line/60 flex flex-wrap gap-2">
-          {project.stack.map((tech) => (
+          {/* Stack as a plain mono line + subtle mobile/compact Open cue */}
+          <div className="pt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            {project.stack && project.stack.length > 0 && (
+              <p className="font-mono text-[11.5px] leading-relaxed text-text/65 group-hover:text-text/80 transition-colors">
+                {project.stack.join(' · ')}
+              </p>
+            )}
             <span
-              key={tech}
-              className="font-mono text-[11px] px-2 py-0.5 border border-line text-text/80 bg-bg/40 rounded-none"
+              aria-hidden="true"
+              className={`font-mono text-[11px] uppercase tracking-wider text-muted group-hover:text-accent transition-colors whitespace-nowrap shrink-0 ${
+                featured ? 'sm:hidden' : ''
+              }`}
             >
-              {tech}
+              Open <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
             </span>
-          ))}
+          </div>
         </div>
-      )}
+      </div>
     </motion.button>
   );
 
@@ -255,8 +277,8 @@ export default function WorkShowcase({ projects }) {
 
   return (
     <LayoutGroup id="selected-work">
-      {/* Featured: 3 large cards alternating left and right on desktop */}
-      <div className="space-y-10 md:space-y-14">
+      {/* Featured: 3 large open journal entries alternating left and right on desktop */}
+      <div className="space-y-6 md:space-y-10">
         {featuredProjects.map((project, idx) => (
           <div key={project.id} className="grid grid-cols-1 md:grid-cols-12">
             <WorkCard
@@ -271,10 +293,10 @@ export default function WorkShowcase({ projects }) {
         ))}
       </div>
 
-      {/* Other three: smaller 3-card row (1 column on phones) */}
+      {/* Other three: open journal row (1 col phone, 2 col tablet so titles never split, 3 col desktop) */}
       {otherProjects.length > 0 && (
-        <div className="mt-14 md:mt-16 pt-10 md:pt-12 border-t border-line/60">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        <div className="mt-10 md:mt-14 pt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-8 items-stretch">
             {otherProjects.map((project) => (
               <WorkCard
                 key={project.id}
@@ -308,36 +330,35 @@ export default function WorkShowcase({ projects }) {
               className="absolute inset-0 bg-bg/90"
             />
 
-            {/* Expanding Case Card */}
+            {/* Case Panel: 14px radius, hairline-free outer edge, hidden visual scrollbar */}
             <motion.div
               ref={modalRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby={`work-case-title-${selectedProject.id}`}
-              layoutId={reducedMotion ? undefined : `work-card-${selectedProject.id}`}
-              initial={reducedMotion ? { opacity: 0 } : undefined}
-              animate={reducedMotion ? { opacity: 1 } : undefined}
+              initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.985 }}
+              animate={reducedMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
               exit={
                 reducedMotion
                   ? { opacity: 0, transition: { duration: 0.15 } }
-                  : { opacity: 0, transition: { duration: 0.3, ease: CASE_EASE } }
+                  : { opacity: 0, y: 12, scale: 0.99, transition: { duration: 0.24, ease: CASE_EASE } }
               }
               transition={{
-                duration: reducedMotion ? 0.18 : CASE_DURATION,
+                duration: reducedMotion ? 0.18 : 0.4,
                 ease: CASE_EASE,
               }}
-              className="relative z-10 w-full max-w-[780px] max-h-[88svh] overflow-y-auto bg-surface border border-line rounded-none p-5 sm:p-8 md:p-10"
+              className="scrollbar-none relative z-10 w-full max-w-[780px] max-h-[88svh] overflow-y-auto bg-surface rounded-[var(--radius-panel)] p-6 sm:p-8 md:p-10"
             >
-              {/* Top Bar: number + close button */}
+              {/* Top Bar: number + status + pill close button */}
               <div className="flex items-start justify-between gap-4 pb-6 border-b border-line">
-                <div className="flex items-center gap-3 flex-wrap min-w-0">
-                  <span className="font-mono text-xs text-accent tabular-nums">
+                <div className="flex items-baseline gap-3.5 flex-wrap min-w-0">
+                  <span className="font-serif text-2xl sm:text-3xl text-accent tabular-nums leading-none">
                     {selectedProject.number}
                   </span>
                   {selectedProject.status && (
                     <EditableField
                       value={selectedProject.status}
-                      className="text-[11px] uppercase tracking-wider font-mono text-muted border border-line px-2 py-0.5 rounded-none"
+                      className="text-[11px] uppercase tracking-[0.14em] font-mono text-muted"
                     />
                   )}
                 </div>
@@ -347,7 +368,7 @@ export default function WorkShowcase({ projects }) {
                   type="button"
                   onClick={() => closeModal(false)}
                   aria-label="Close project case view"
-                  className="min-h-[44px] px-3.5 py-2 border border-line text-muted hover:text-accent hover:border-accent bg-transparent font-mono text-[11px] uppercase tracking-wider rounded-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer shrink-0"
+                  className="min-h-[40px] px-4 py-1.5 border border-line text-muted hover:text-accent hover:border-accent bg-transparent font-mono text-[11px] uppercase tracking-wider rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer shrink-0"
                 >
                   Close [esc]
                 </button>
@@ -431,19 +452,12 @@ export default function WorkShowcase({ projects }) {
 
                 {selectedProject.stack && selectedProject.stack.length > 0 && (
                   <div className="pt-5 border-t border-line/60">
-                    <h3 className="font-mono text-xs text-muted uppercase tracking-wider mb-2.5">
+                    <h3 className="font-mono text-xs text-muted uppercase tracking-wider mb-2">
                       Stack
                     </h3>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedProject.stack.map((tech) => (
-                        <span
-                          key={tech}
-                          className="font-mono text-xs px-2.5 py-1 bg-bg/60 border border-line text-text rounded-none"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
+                    <p className="font-mono text-xs sm:text-[13px] leading-relaxed text-text/90">
+                      {selectedProject.stack.join(' · ')}
+                    </p>
                   </div>
                 )}
 
@@ -458,7 +472,7 @@ export default function WorkShowcase({ projects }) {
                         return isEditableLink ? (
                           <span
                             key={link.label}
-                            className="inline-flex items-center gap-1 font-mono text-xs px-2 py-0.5 border border-dashed border-silver text-silver bg-white/[0.06] rounded-none"
+                            className="inline-flex items-center gap-1 font-mono text-xs px-2.5 py-0.5 text-silver bg-white/[0.06] rounded-full"
                           >
                             <span>{link.label}:</span>
                             <span>{link.href}</span>

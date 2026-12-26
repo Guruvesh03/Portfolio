@@ -25,8 +25,11 @@ export default {
       borderRadius: {
         DEFAULT: "var(--radius)",
         sm: "0px",
-        md: "2px",
-        lg: "2px",
+        md: "var(--radius-photo)",
+        lg: "var(--radius-panel)",
+        photo: "var(--radius-photo)",
+        panel: "var(--radius-panel)",
+        pill: "var(--radius-pill)",
       },
       maxWidth: {
         layout: "1200px",

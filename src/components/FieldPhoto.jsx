@@ -40,16 +40,16 @@ export default function FieldPhoto({
         {shadowOpacity !== undefined && (
           <motion.div
             aria-hidden="true"
-            className="absolute inset-0 pointer-events-none"
+            className="absolute inset-0 pointer-events-none rounded-[var(--radius-photo)]"
             style={{
               opacity: shadowOpacity,
-              boxShadow: '0 18px 42px rgba(0, 0, 0, 0.52)',
+              boxShadow: 'var(--shadow-overlap)',
             }}
           />
         )}
         <div
           data-cursor={interactive ? 'view' : undefined}
-          className={`relative z-10 w-full overflow-hidden bg-surface border border-line focus-within:ring-1 focus-within:ring-accent focus-visible:outline-none ${
+          className={`relative z-10 w-full overflow-hidden rounded-[var(--radius-photo)] bg-surface focus-within:ring-1 focus-within:ring-accent focus-visible:outline-none ${
             interactive ? 'cursor-pointer' : 'cursor-default'
           }`}
           style={{

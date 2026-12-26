@@ -144,32 +144,48 @@ export default function Home({
               <Greeting active={!introActive && revealContent} />
             </motion.div>
 
-            {/* H1 in Fraunces weight 700, letter-spacing -0.03em, line-height 1, color --text */}
-            <h1
-              ref={heroHeadingRef}
-              className="font-serif font-bold text-text tracking-tight text-left select-none mb-4 md:mb-5"
-              style={{
-                fontFamily: 'var(--font-serif)',
-                fontWeight: 700,
-                letterSpacing: '-0.03em',
-                lineHeight: 1,
-                fontSize: 'clamp(2.6rem, 8.2vw, 7.75rem)',
-                opacity: introActive || heroHiddenByMark ? 0 : 1,
-              }}
-            >
-              <span
-                ref={heroWord1Ref}
-                className="inline-block py-1 mr-[0.25em] align-top"
+            {/* Small subtle "I'm" alongside H1 (kept outside h1 so IntroLoader and UnifiedNav name travel stay exact) */}
+            <div className="flex items-baseline gap-2.5 sm:gap-3 mb-4 md:mb-5">
+              <motion.span
+                initial={false}
+                animate={{ opacity: revealContent && !heroHiddenByMark ? 1 : 0 }}
+                transition={{
+                  duration: reducedMotion || introSkipped ? 0 : heroHiddenByMark ? 0.2 : 0.5,
+                  ease: [0.2, 0.7, 0.2, 1],
+                }}
+                className="italic text-muted text-[1.2rem] sm:text-[1.45rem] md:text-[1.75rem] leading-none whitespace-nowrap shrink-0 select-none"
+                style={{ fontFamily: 'var(--font-display-italic)' }}
               >
-                Guruvesh
-              </span>
-              <span
-                ref={heroWord2Ref}
-                className="inline-block py-1 align-top"
+                I&apos;m
+              </motion.span>
+
+              {/* H1 in Fraunces weight 700, letter-spacing -0.03em, line-height 1, color --text */}
+              <h1
+                ref={heroHeadingRef}
+                className="font-serif font-bold text-text tracking-tight text-left select-none min-w-0"
+                style={{
+                  fontFamily: 'var(--font-serif)',
+                  fontWeight: 700,
+                  letterSpacing: '-0.03em',
+                  lineHeight: 1,
+                  fontSize: 'clamp(2.6rem, 8.2vw, 7.75rem)',
+                  opacity: introActive || heroHiddenByMark ? 0 : 1,
+                }}
               >
-                Bachhav
-              </span>
-            </h1>
+                <span
+                  ref={heroWord1Ref}
+                  className="inline-block py-1 mr-[0.25em] align-top"
+                >
+                  Guruvesh
+                </span>
+                <span
+                  ref={heroWord2Ref}
+                  className="inline-block py-1 align-top"
+                >
+                  Bachhav
+                </span>
+              </h1>
+            </div>
 
             {/* Row with two sides: left intro/role line, right buttons (fade in 2.1-2.6s) */}
             <motion.div

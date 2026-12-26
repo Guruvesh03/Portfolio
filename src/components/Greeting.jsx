@@ -2,9 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 const GREETINGS = [
-  { text: 'Hello', lang: 'en', fontFamily: 'var(--font-display-italic)', italic: true },
-  { text: 'नमस्ते', lang: 'hi', fontFamily: 'var(--font-devanagari)', italic: false },
-  { text: 'नमस्कार', lang: 'mr', fontFamily: 'var(--font-devanagari)', italic: false },
+  { text: 'Hello,', lang: 'en', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'नमस्ते,', lang: 'hi', fontFamily: 'var(--font-devanagari)', italic: false },
+  { text: 'नमस्कार,', lang: 'mr', fontFamily: 'var(--font-devanagari)', italic: false },
+  { text: 'Hola,', lang: 'es', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Bonjour,', lang: 'fr', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Ciao,', lang: 'it', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Hallo,', lang: 'de', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Olá,', lang: 'pt', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Hej,', lang: 'sv', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Aloha,', lang: 'haw', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Konnichiwa,', lang: 'ja', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Annyeong,', lang: 'ko', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Sawubona,', lang: 'zu', fontFamily: 'var(--font-display-italic)', italic: true },
+  { text: 'Namaskaram,', lang: 'te', fontFamily: 'var(--font-display-italic)', italic: true },
 ];
 
 const INTERVAL_MS = 2500;
@@ -54,13 +65,13 @@ export default function Greeting({ active = true, className = '' }) {
 
   if (reducedMotion) {
     return (
-      <div className={`w-[8.5rem] h-[2.1rem] md:h-[2.4rem] flex items-center ${className}`}>
+      <div className={`w-[14rem] max-w-full h-[2.1rem] md:h-[2.4rem] flex items-center ${className}`}>
         <span
           lang="en"
           className="text-[1.45rem] md:text-[1.75rem] leading-none text-muted italic select-none"
           style={{ fontFamily: 'var(--font-display-italic)' }}
         >
-          Hello
+          Hello,
         </span>
       </div>
     );
@@ -70,10 +81,10 @@ export default function Greeting({ active = true, className = '' }) {
 
   return (
     <div
-      className={`relative w-[8.5rem] h-[2.1rem] md:h-[2.4rem] overflow-hidden select-none ${className}`}
+      className={`relative w-[14rem] max-w-full h-[2.1rem] md:h-[2.4rem] overflow-hidden select-none ${className}`}
     >
-      {/* Screen readers hear only "Hello" */}
-      <span className="sr-only">Hello</span>
+      {/* Screen readers hear only "Hello," */}
+      <span className="sr-only">Hello,</span>
 
       <span aria-hidden="true" className="relative block w-full h-full">
         <AnimatePresence mode="sync" initial={false}>

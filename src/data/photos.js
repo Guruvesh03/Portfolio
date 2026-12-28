@@ -8,12 +8,12 @@ export const heroImage = {
 };
 
 export const portraitImage = {
-  "src": "/images/portrait.fcede0.webp",
-  "width": 1600,
-  "height": 2000,
-  "sizeKb": "190.0",
-  "originalFile": "portrait-cutout.png",
-  "generatedFileName": "portrait.fcede0.webp"
+  "src": "/images/portrait.ae42bd.webp",
+  "width": 1086,
+  "height": 1358,
+  "sizeKb": "326.1",
+  "originalFile": "portrait.png",
+  "generatedFileName": "portrait.ae42bd.webp"
 };
 
 export const photos = [

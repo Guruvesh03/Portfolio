@@ -172,24 +172,32 @@ async function buildHero() {
 }
 
 async function buildPortrait() {
-  const portraitPath = path.join(ORIGINALS_DIR, 'portrait-cutout.png');
+  const portraitPath = path.join(ORIGINALS_DIR, 'portrait.png');
   const hash = getHash(portraitPath);
   const fileName = `portrait.${hash}.webp`;
   const portraitDest = path.join(IMAGES_DIR, fileName);
 
-  console.log('Building Portrait image (WebP q95 cutout with lossless alpha)...');
+  console.log('Building Portrait print (4:5 sharp WebP q94, metadata stripped, no filters)...');
 
-  // sRGB, preserve transparency and ICC profile, strip other metadata
+  const srcMeta = await sharp(portraitPath).rotate().metadata();
+  const targetW = srcMeta.width;
+  const targetH = Math.round((targetW * 5) / 4);
+  const maxTop = Math.max(0, (srcMeta.height || targetH) - targetH);
+  // Trim slightly more open sky from top than bottom to preserve full mountains & torso balance
+  const extractTop = Math.round(maxTop * 0.72);
+
   await sharp(portraitPath)
+    .rotate()
+    .extract({ left: 0, top: extractTop, width: targetW, height: Math.min(targetH, srcMeta.height || targetH) })
     .toColorspace('srgb')
     .keepIccProfile()
     .webp({
-      quality: 95,
-      alphaQuality: 100,
+      quality: 94,
       effort: 6,
     })
     .toFile(portraitDest);
 
+  // Strip GPS/XMP/IPTC/EXIF location metadata while keeping ICC profile
   try {
     await exiftool.write(portraitDest, {}, [
       '-all=',
@@ -208,7 +216,7 @@ async function buildPortrait() {
     width: meta.width,
     height: meta.height,
     sizeKb: (stat.size / 1024).toFixed(1),
-    originalFile: 'portrait-cutout.png',
+    originalFile: 'portrait.png',
     generatedFileName: fileName,
   };
 }
@@ -359,10 +367,11 @@ async function main() {
   ];
 
   const heroPortraitOnly = process.argv.includes('--hero-portrait');
+  const portraitOnly = process.argv.includes('--portrait-only');
   const metaOnly = process.argv.includes('--meta-only');
 
   let processedPhotos = [];
-  if (heroPortraitOnly || metaOnly) {
+  if (heroPortraitOnly || portraitOnly || metaOnly) {
     const existing = await import('../src/data/photos.js');
     const defsById = new Map(photoDefinitions.map((d) => [d.id, d]));
     processedPhotos = existing.photos.map((p) => {
@@ -377,6 +386,8 @@ async function main() {
     console.log(
       metaOnly
         ? 'Updating photo metadata only (--meta-only).'
+        : portraitOnly
+        ? 'Rebuilding portrait only (--portrait-only).'
         : 'Skipping gallery and OG images (--hero-portrait).'
     );
   } else {
@@ -393,6 +404,11 @@ async function main() {
     const existing = await import('../src/data/photos.js');
     heroData = existing.heroImage;
     portraitData = existing.portraitImage;
+    ogData = { src: '/og-image.jpg', sizeKb: 'unchanged' };
+  } else if (portraitOnly) {
+    const existing = await import('../src/data/photos.js');
+    heroData = existing.heroImage;
+    portraitData = await buildPortrait();
     ogData = { src: '/og-image.jpg', sizeKb: 'unchanged' };
   } else {
     heroData = await buildHero();

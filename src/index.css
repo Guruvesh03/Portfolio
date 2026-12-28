@@ -52,6 +52,8 @@
   --radius-panel: 14px;
   --radius: var(--radius-photo);
   --shadow-overlap: 0 18px 42px rgba(0, 0, 0, 0.52);
+  --print-mat: #FAF6EE;
+  --shadow-print: 0 20px 44px rgba(23, 32, 28, 0.14), 0 4px 12px rgba(23, 32, 28, 0.08);
 
   /* Hero image object position variables */
   --hero-pos-desktop: 50% 49%;
@@ -103,43 +105,40 @@
   }
 }
 
-/* Portrait backdrop light and torso mask (Revision 12) */
+/* Portrait warm-white matted print (4:5, 12px mat, 6px corners, soft shadow, tilted 1.5deg, straightens on hover) */
 .portrait-wrapper {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
-  background: none;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  overflow: visible;
+  padding: 12px;
+  background: var(--print-mat);
+  border-radius: var(--radius-photo);
+  box-shadow: var(--shadow-print);
+  transform: rotate(-1.5deg);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  overflow: hidden;
 }
 
-.portrait-wrapper::before {
-  content: "";
-  position: absolute;
-  inset: -6% -22px 0 -22px;
-  background: radial-gradient(60% 55% at 50% 36%, var(--portrait-glow-a), var(--portrait-glow-b) 45%, transparent 72%);
-  z-index: 0;
-  pointer-events: none;
-}
-
-@media (min-width: 768px) {
-  .portrait-wrapper::before {
-    inset: -6% -20% 0 -20%;
-  }
+.portrait-wrapper:hover,
+.portrait-wrapper:focus-within,
+figure:hover .portrait-wrapper {
+  transform: rotate(0deg);
 }
 
 .portrait-img {
-  position: relative;
-  z-index: 1;
   display: block;
   width: 100%;
+  aspect-ratio: 4 / 5;
   height: auto;
-  object-fit: contain;
-  object-position: 50% 100%;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 76%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 76%);
+  object-fit: cover;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait-wrapper {
+    transform: none;
+    transition: none;
+  }
 }
 
 html {

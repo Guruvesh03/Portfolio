@@ -476,7 +476,7 @@ export default function UnifiedNav({
 
     window.addEventListener('scroll', handleScroll, { passive: true });
 
-    const sectionIds = ['hero', 'about', 'work', 'stack', 'field-notes', 'contact'];
+    const sectionIds = ['hero', 'about', 'work', 'stack', 'pause', 'field-notes', 'contact'];
     const elements = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
 
     if (elements.length === 0) {
@@ -488,7 +488,7 @@ export default function UnifiedNav({
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           const id = entry.target.id;
-          if (id === 'hero') {
+          if (id === 'hero' || id === 'pause') {
             setActiveSection(null);
           } else if (id === 'about') {
             setActiveSection('about');

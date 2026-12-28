@@ -263,47 +263,43 @@ export default function Home({
                 />
               </div>
               <div className="space-y-1 font-sans text-sm text-muted">
-                <div className="overflow-hidden">
-                  <motion.p
-                    initial={reducedMotion ? false : { y: '100%', opacity: 0 }}
-                    whileInView={{ y: '0%', opacity: 1 }}
-                    viewport={{ once: true, amount: 0.3 }}
-                    transition={
-                      reducedMotion
-                        ? { duration: 0 }
-                        : { duration: 0.5, delay: 0, ease: [0.2, 0.7, 0.2, 1] }
-                    }
-                  >
-                    Final-year Computer Engineering
-                  </motion.p>
-                </div>
-                <div className="overflow-hidden">
-                  <motion.p
-                    initial={reducedMotion ? false : { y: '100%', opacity: 0 }}
-                    whileInView={{ y: '0%', opacity: 1 }}
-                    viewport={{ once: true, amount: 0.3 }}
-                    transition={
-                      reducedMotion
-                        ? { duration: 0 }
-                        : { duration: 0.5, delay: 0.1, ease: [0.2, 0.7, 0.2, 1] }
-                    }
-                  >
-                    Nashik, India
-                  </motion.p>
-                </div>
+                <motion.p
+                  initial={reducedMotion ? false : { y: 12, opacity: 0 }}
+                  whileInView={{ y: 0, opacity: 1 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.45, delay: 0, ease: [0.2, 0.7, 0.2, 1] }
+                  }
+                >
+                  Final-year Computer Engineering
+                </motion.p>
+                <motion.p
+                  initial={reducedMotion ? false : { y: 12, opacity: 0 }}
+                  whileInView={{ y: 0, opacity: 1 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={
+                    reducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.45, delay: 0.08, ease: [0.2, 0.7, 0.2, 1] }
+                  }
+                >
+                  Nashik, India
+                </motion.p>
               </div>
-              <div className="overflow-hidden mt-4">
+              <div className="mt-4">
                 <motion.a
                   href="/resume.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  initial={reducedMotion ? false : { y: '100%', opacity: 0 }}
-                  whileInView={{ y: '0%', opacity: 1 }}
-                  viewport={{ once: true, amount: 0.3 }}
+                  initial={reducedMotion ? false : { y: 12, opacity: 0 }}
+                  whileInView={{ y: 0, opacity: 1 }}
+                  viewport={{ once: true, amount: 'some' }}
                   transition={
                     reducedMotion
                       ? { duration: 0 }
-                      : { duration: 0.5, delay: 0.2, ease: [0.2, 0.7, 0.2, 1] }
+                      : { duration: 0.45, delay: 0.16, ease: [0.2, 0.7, 0.2, 1] }
                   }
                   className="min-h-[44px] inline-flex items-center font-sans text-sm text-text hover:text-accent underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
@@ -324,7 +320,7 @@ export default function Home({
                       {!portraitImgFailed ? (
                         <img
                           src={portraitImage.src}
-                          alt="Guruvesh Bachhav portrait"
+                          alt="Guruvesh Bachhav smiling outdoors with green hills behind him"
                           width={portraitImage.width}
                           height={portraitImage.height}
                           decoding="sync"

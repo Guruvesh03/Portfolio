@@ -8,20 +8,23 @@ import AboutInkParagraph from '../components/AboutInkParagraph';
 import AboutPortraitFrame from '../components/AboutPortraitFrame';
 import ChapterHeading from '../components/ChapterHeading';
 import CopyEmailControl from '../components/CopyEmailControl';
-import DuskBand from '../components/DuskBand';
-import { CoverRevealCard } from '../components/FieldNoteStack';
-import FieldPhoto from '../components/FieldPhoto';
-import FieldRecord from '../components/FieldRecord';
 import Greeting from '../components/Greeting';
 import LedgerDraw from '../components/LedgerDraw';
 import Lightbox from '../components/Lightbox';
 import MarkerHighlight from '../components/MarkerHighlight';
 import PauseSection from '../components/PauseSection';
+import ScrollRevealGalleryItem from '../components/ScrollRevealGalleryItem';
 import WeightBloom from '../components/WeightBloom';
 import WorkShowcase from '../components/WorkShowcase';
 
 // Curated mixed-orientation home teaser indices (01 portrait, 06 landscape, 02 portrait)
 const HOME_PHOTO_INDICES = [0, 5, 1];
+
+const NOW_ROWS = [
+  { key: 'building', label: 'Building:', content: <span className="text-text">Sentimate, my final-year project (explainable ML, React)</span> },
+  { key: 'learning', label: 'Learning:', content: <span className="text-text">Backend development, PostgreSQL, system design basics</span> },
+  { key: 'practicing', label: 'Practicing:', content: <span className="text-text">Data structures and algorithms</span> },
+];
 
 const STACK_ROWS = [
   { key: 'languages', label: 'Languages:', content: <span className="text-text">Python, Java, JavaScript, C++</span> },
@@ -69,10 +72,67 @@ export default function Home({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [portraitImgFailed, setPortraitImgFailed] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [activeCanvasTheme, setActiveCanvasTheme] = useState('dark');
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+  const heroSectionRef = useRef(null);
   const reducedMotion = useReducedMotion();
   const { mode } = useTheme();
   const isDarkMode = mode === 'dark';
   const activePortrait = isDarkMode ? portraitCutoutImage : portraitPrintImage;
+
+  // Scroll-driven full-viewport canvas theme melt (#0A0D0C <-> #FFFFFF)
+  React.useEffect(() => {
+    const detect = () => {
+      const probeY = window.innerHeight * 0.45;
+      const zones = document.querySelectorAll('main [data-bg-zone]');
+      let found = 'dark';
+      for (let i = 0; i < zones.length; i++) {
+        const rect = zones[i].getBoundingClientRect();
+        if (rect.top <= probeY && rect.bottom > probeY) {
+          found = zones[i].getAttribute('data-bg-zone') === 'paper' ? 'paper' : 'dark';
+          break;
+        }
+      }
+      setActiveCanvasTheme((prev) => (prev === found ? prev : found));
+    };
+
+    let rafId = null;
+    const schedule = () => {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          detect();
+        });
+      }
+    };
+
+    detect();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [mode]);
+
+  React.useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroSectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroParallaxY = useTransform(heroScrollProgress, [0, 1], [0, 36]);
+  const heroParallaxOpacity = useTransform(heroScrollProgress, [0, 1], [1, 0.85]);
+  const useHeroParallax = isDesktop && !reducedMotion && !introActive;
 
   React.useEffect(() => {
     setPortraitImgFailed(false);
@@ -80,39 +140,65 @@ export default function Home({
 
   return (
     <main id="main-content" className="w-full">
-      {/* 1. HERO (dark theme, ends cleanly into Dusk band) */}
+      {/* Single full-viewport backdrop that smoothly melts between #0A0D0C and #FFFFFF on scroll */}
+      <div
+        aria-hidden="true"
+        data-theme={activeCanvasTheme}
+        className="theme-canvas-backdrop fixed inset-0 z-0 pointer-events-none bg-bg"
+      />
+
+      {/* 1. HERO (dark theme) */}
       <section
+        ref={heroSectionRef}
         id="hero"
         data-theme="dark"
+        data-bg-zone="dark"
+        data-ambient-zone="hero"
         aria-label="Hero"
-        className="relative w-full bg-bg text-text"
+        className="relative w-full bg-transparent text-text"
       >
-        {/* Photo band: sized so greeting, name, intro, role line and CTAs fit comfortably on 1366x768 and 390x844 */}
+        {/* Photo band: balanced across laptop (1366x768), mobile, and widescreen (1920px) */}
         <div
           ref={heroBandRef}
-          className={`relative w-full h-[46svh] md:h-[46svh] min-h-[280px] max-h-[470px] overflow-hidden ${
+          className={`relative z-10 w-full h-[44svh] sm:h-[46svh] min-h-[260px] max-h-[460px] 2xl:max-h-[540px] overflow-hidden ${
             introActive ? 'bg-bg' : 'bg-surface'
           }`}
         >
           {!heroImgFailed ? (
-            <img
-              ref={heroImgRef}
-              src={heroImage.src}
-              width={heroImage.width}
-              height={heroImage.height}
-              alt=""
-              fetchpriority="high"
-              decoding="async"
-              onError={() => setHeroImgFailed(true)}
-              className="w-full h-full object-cover"
-              style={{
-                objectPosition: 'var(--hero-pos, var(--hero-pos-desktop))',
-                opacity: introActive ? 0 : 1,
-              }}
-            />
+            <motion.div
+              className="w-full h-full"
+              style={
+                useHeroParallax
+                  ? { y: heroParallaxY, opacity: heroParallaxOpacity, willChange: 'transform, opacity' }
+                  : undefined
+              }
+            >
+              <motion.img
+                ref={heroImgRef}
+                src={heroImage.src}
+                width={heroImage.width}
+                height={heroImage.height}
+                alt=""
+                fetchpriority="high"
+                decoding="async"
+                onError={() => setHeroImgFailed(true)}
+                initial={introActive || reducedMotion ? false : { scale: 1.025 }}
+                animate={{ scale: 1 }}
+                transition={{
+                  duration: introActive || reducedMotion ? 0 : 0.85,
+                  ease: [0.2, 0.7, 0.2, 1],
+                }}
+                className="w-full h-full object-cover"
+                style={{
+                  objectPosition: 'var(--hero-pos, var(--hero-pos-desktop))',
+                  opacity: introActive ? 0 : 1,
+                  willChange: introActive ? undefined : 'transform',
+                }}
+              />
+            </motion.div>
           ) : (
             <div className="w-full h-full bg-surface flex items-center justify-center">
-              <span className="font-mono text-xs text-muted/60 uppercase tracking-widest">
+              <span className="font-mono text-xs text-muted uppercase tracking-widest">
                 [hero photo]
               </span>
             </div>
@@ -128,43 +214,54 @@ export default function Home({
             aria-hidden="true"
           />
 
-          {/* Bottom fade: 120px linear-gradient from transparent to var(--bg) */}
+          {/* Bottom fade into Hero dark canvas */}
           <div
             className="absolute bottom-0 left-0 right-0 h-[120px] pointer-events-none z-10"
             style={{
               background:
-                'linear-gradient(to bottom, transparent 0%, var(--bg) 100%)',
+                'linear-gradient(to bottom, transparent 0%, #0A0D0C 100%)',
             }}
             aria-hidden="true"
           />
         </div>
 
-        {/* Below the photo, a solid block with background --bg, max-width 1200px */}
-        <div className="w-full bg-bg">
-          <div className="max-w-[1200px] mx-auto px-6 pt-5 pb-9 md:pt-7 md:pb-11">
-            {/* Cycling greeting above the hero name (starts after loader ends) */}
+        {/* Below the photo, transparent block over smooth canvas backdrop, max-width 1200px */}
+        <div className="w-full bg-transparent">
+          <div
+            className={`relative z-10 max-w-[1200px] mx-auto px-6 pt-5 md:pt-7 ${
+              isDarkMode ? 'pb-12 md:pb-16' : 'pb-9 md:pb-11'
+            }`}
+          >
+            {/* 1. Cycling greeting above the hero name (starts after loader ends) */}
             <motion.div
               initial={false}
-              animate={{ opacity: revealContent ? 1 : 0 }}
+              animate={{
+                opacity: revealContent ? 1 : 0,
+                y: revealContent || reducedMotion ? 0 : 8,
+              }}
               transition={{
-                duration: reducedMotion || introSkipped ? 0 : 0.5,
+                duration: reducedMotion || introSkipped ? 0 : 0.45,
                 ease: [0.2, 0.7, 0.2, 1],
               }}
-              className="mb-1"
+              className="mb-1.5 sm:mb-1"
             >
               <Greeting active={!introActive && revealContent} />
             </motion.div>
 
-            {/* Small subtle "I'm" alongside H1 (kept outside h1 so IntroLoader and UnifiedNav name travel stay exact) */}
-            <div className="flex items-baseline gap-2.5 sm:gap-3 mb-4 md:mb-5">
+            {/* 2. Subtle "I'm" stacked cleanly on narrow mobile so wrapped H1 aligns flush-left; inline baseline on sm+ */}
+            <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 mb-5 md:mb-6">
               <motion.span
                 initial={false}
-                animate={{ opacity: revealContent && !heroHiddenByMark ? 1 : 0 }}
+                animate={{
+                  opacity: revealContent && !heroHiddenByMark ? 1 : 0,
+                  y: revealContent || reducedMotion ? 0 : 8,
+                }}
                 transition={{
-                  duration: reducedMotion || introSkipped ? 0 : heroHiddenByMark ? 0.2 : 0.5,
+                  duration: reducedMotion || introSkipped ? 0 : heroHiddenByMark ? 0.2 : 0.45,
+                  delay: reducedMotion || introSkipped || heroHiddenByMark ? 0 : 0.04,
                   ease: [0.2, 0.7, 0.2, 1],
                 }}
-                className="italic text-muted text-[1.2rem] sm:text-[1.45rem] md:text-[1.75rem] leading-none whitespace-nowrap shrink-0 select-none"
+                className="italic text-muted text-[1.2rem] sm:text-[1.45rem] md:text-[1.7rem] leading-none whitespace-nowrap shrink-0 select-none"
                 style={{ fontFamily: 'var(--font-display-italic)' }}
               >
                 I&apos;m
@@ -198,62 +295,101 @@ export default function Home({
               </h1>
             </div>
 
-            {/* Row with two sides: left intro/role line, right buttons (fade in 2.1-2.6s) */}
-            <motion.div
-              className="flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-8"
-              initial={false}
-              animate={{ opacity: revealContent ? 1 : 0 }}
-              transition={{
-                duration: reducedMotion || introSkipped ? 0 : 0.5,
-                ease: [0.2, 0.7, 0.2, 1],
-              }}
-            >
-              {/* Left side: two-line hero intro (real text, max ~60ch) */}
-              <div className="w-full min-w-0 max-w-[60ch] space-y-2.5">
-                <p className="font-sans text-base md:text-lg text-text font-normal leading-relaxed">
+            {/* 3–5. Staggered supporting intro lines + tactile CTA pills */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
+              {/* Left side: two balanced hero intro lines (real text, no orphan wrap) */}
+              <div className="w-full min-w-0 max-w-[54ch] space-y-2.5">
+                <motion.p
+                  initial={false}
+                  animate={{
+                    opacity: revealContent ? 1 : 0,
+                    y: revealContent || reducedMotion ? 0 : 10,
+                  }}
+                  transition={{
+                    duration: reducedMotion || introSkipped ? 0 : 0.48,
+                    delay: reducedMotion || introSkipped ? 0 : 0.08,
+                    ease: [0.2, 0.7, 0.2, 1],
+                  }}
+                  className="font-sans text-[1.02rem] md:text-[1.125rem] text-text font-normal leading-[1.55] tracking-[-0.008em] [text-wrap:balance]"
+                >
                   I build the parts you don&apos;t see: APIs, data, and the logic that holds them together.
-                </p>
-                <p className="font-sans text-sm md:text-[15px] text-muted leading-relaxed">
+                </motion.p>
+                <motion.p
+                  initial={false}
+                  animate={{
+                    opacity: revealContent ? 1 : 0,
+                    y: revealContent || reducedMotion ? 0 : 10,
+                  }}
+                  transition={{
+                    duration: reducedMotion || introSkipped ? 0 : 0.48,
+                    delay: reducedMotion || introSkipped ? 0 : 0.16,
+                    ease: [0.2, 0.7, 0.2, 1],
+                  }}
+                  className="font-sans text-sm md:text-[15px] text-muted leading-[1.6] [text-wrap:balance]"
+                >
                   I finish computer engineering in 2027, and I&apos;m looking for a team where I can grow as a Python backend developer.
-                </p>
+                </motion.p>
               </div>
 
-              {/* Right side: two pill buttons, mono-free, with arrow icon ↗ at end */}
-              <div className="flex items-center gap-4 flex-wrap flex-shrink-0">
+              {/* Right side: two pill buttons with subtle diagonal arrow nudge and press scale */}
+              <motion.div
+                initial={false}
+                animate={{
+                  opacity: revealContent ? 1 : 0,
+                  y: revealContent || reducedMotion ? 0 : 8,
+                }}
+                transition={{
+                  duration: reducedMotion || introSkipped ? 0 : 0.45,
+                  delay: reducedMotion || introSkipped ? 0 : 0.24,
+                  ease: [0.2, 0.7, 0.2, 1],
+                }}
+                className="flex items-center gap-3.5 sm:gap-4 flex-wrap flex-shrink-0"
+              >
                 <a
                   href="#work"
-                  className="min-h-[44px] px-6 py-2.5 rounded-full border border-accent text-accent hover:bg-accent/10 transition-colors font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="group min-h-[44px] px-6 py-2.5 rounded-full border border-accent text-accent hover:bg-accent/10 active:scale-[0.98] transition-[color,background-color,border-color,transform] duration-200 font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <span>View work</span>
-                  <span aria-hidden="true">&#x2197;</span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  >
+                    &#x2197;
+                  </span>
                 </a>
                 <a
                   href="/resume.pdf"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-6 py-2.5 rounded-full bg-surface text-text hover:bg-surface-2 border border-line transition-colors font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="group min-h-[44px] px-6 py-2.5 rounded-full bg-surface text-text hover:bg-surface-2 border border-line hover:border-muted/60 active:scale-[0.98] transition-[color,background-color,border-color,transform] duration-200 font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <span>Resume</span>
-                  <span aria-hidden="true">&#x2197;</span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  >
+                    &#x2197;
+                  </span>
                 </a>
-              </div>
-            </motion.div>
+              </motion.div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Seamless Dusk band: Dark -> Paper (removed completely in dark mode so zero empty gap) */}
-      {!isDarkMode && <DuskBand direction="dark-to-paper" />}
-
-      {/* MIDDLE BAND: Paper in light mode, Dark in dark mode */}
-      <div data-theme={isDarkMode ? 'dark' : 'paper'} className="theme-band w-full bg-bg text-text">
+      {/* MIDDLE BAND: Pure white in light mode, Dark in dark mode (melts smoothly via backdrop) */}
+      <div
+        data-theme={isDarkMode ? 'dark' : 'paper'}
+        data-bg-zone={isDarkMode ? 'dark' : 'paper'}
+        className="w-full bg-transparent text-text"
+      >
         {/* 2. ABOUT */}
         <section
           id="about"
           aria-label="About"
-          className="theme-band w-full bg-bg py-28 border-b border-line scroll-mt-[80px]"
+          className="w-full bg-transparent py-28 border-b border-line scroll-mt-[80px]"
         >
-        <div className="max-w-[1200px] mx-auto px-6">
+        <div className="relative z-10 max-w-[1200px] mx-auto px-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Columns 1 to 3: The Label */}
             <div className="md:col-span-3">
@@ -396,32 +532,9 @@ export default function Home({
                 className="font-sans text-base md:text-lg text-text/90 leading-relaxed font-light"
               />
 
-              {/* Three mono lines: Building, Learning, Practicing */}
-              <div id="now" className="pt-4 border-t border-line space-y-3 font-sans text-sm">
-                <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                  <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[90px]">
-                    Building:
-                  </span>
-                  <span className="text-text">
-                    Sentimate, my final-year project (explainable ML, React)
-                  </span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                  <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[90px]">
-                    Learning:
-                  </span>
-                  <span className="text-text">
-                    Backend development, PostgreSQL, system design basics
-                  </span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                  <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[90px]">
-                    Practicing:
-                  </span>
-                  <span className="text-text">
-                    Data structures and algorithms
-                  </span>
-                </div>
+              {/* Three mono lines: Building, Learning, Practicing (unified ledger animation) */}
+              <div id="now" className="pt-4 font-sans text-sm">
+                <LedgerDraw rows={NOW_ROWS} labelMinWidthClass="sm:min-w-[90px]" />
               </div>
             </div>
           </div>
@@ -434,14 +547,14 @@ export default function Home({
         aria-label="Selected work"
         className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
       >
-        <div className="mb-12 md:mb-16">
+        <div className="relative z-10 mb-12 md:mb-16">
           <ChapterHeading from="02" to="03" label="selected work" />
         </div>
 
         <WorkShowcase projects={projects} />
 
         {/* Coursework Note */}
-        <p className="font-mono text-xs text-muted mt-10">
+        <p className="relative z-10 font-mono text-xs text-muted mt-10">
           Also: AWS EC2 architecture design (coursework project).
         </p>
       </section>
@@ -454,7 +567,7 @@ export default function Home({
           isDarkMode ? 'border-b border-line' : ''
         }`}
       >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">
             <ChapterHeading from="03" to="04" label="stack" />
           </div>
@@ -465,124 +578,45 @@ export default function Home({
       </section>
       </div>
 
-      {/* Seamless Dusk band: Paper -> Dark (removed completely in dark mode so zero empty gap) */}
-      {!isDarkMode && <DuskBand direction="paper-to-dark" />}
-
-      {/* DARK BAND: Pause, Field notes, Contact, Footer */}
-      <div data-theme="dark" className="w-full bg-bg text-text">
+      {/* BOTTOM SECTION: Two-beat Pause (dark -> pure white even in dark mode), then dark Field notes, Contact, Footer */}
+      <div data-theme="dark" className="w-full bg-transparent text-text">
         <PauseSection />
 
-        {/* 5. FIELD NOTES / PHOTOGRAPHY (editorial mixed-orientation teaser with field records) */}
+        {/* 5. FIELD NOTES / PHOTOGRAPHY (navbar hidden while viewing) */}
         <section
           id="field-notes"
+          data-bg-zone="dark"
           aria-label="Field notes"
-          className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
+          className="max-w-[1140px] mx-auto px-6 pt-20 pb-28 md:pt-28 md:pb-40 border-b border-line scroll-mt-[72px] overflow-x-clip"
         >
-        <div className="mb-12 md:mb-16">
+        <div data-ambient-zone="field-heading" className="relative z-10 mb-14 md:mb-20">
           <ChapterHeading from="04" to="05" label="field notes" />
         </div>
 
-        <div className="flex flex-col gap-16 md:gap-28">
-          {(() => {
-            let portraitCount = 0;
-            return HOME_PHOTO_INDICES.map((photoIndex) => {
-              const photo = photos[photoIndex];
-              if (!photo) return null;
+        <div className="relative z-10 flex flex-col gap-12 md:gap-20">
+          {HOME_PHOTO_INDICES.map((photoIndex) => {
+            const photo = photos[photoIndex];
+            if (!photo) return null;
+            const isLandscape = (photo.width || 0) > (photo.height || 0);
+            const sizes = isLandscape
+              ? '(min-width: 1024px) 840px, calc(100vw - 48px)'
+              : '(min-width: 768px) 500px, calc(100vw - 48px)';
 
-              const isLandscape = (photo.width || 0) > (photo.height || 0);
-              const aspect =
-                photo.width && photo.height ? photo.width / photo.height : 0.75;
-              const halfNativeW = photo.width ? Math.floor(photo.width / 2) : 1152;
-
-              if (isLandscape) {
-                const maxLandscapeW = Math.min(1152, halfNativeW);
-                const sizes = `(min-width: 1200px) ${maxLandscapeW}px, calc(100vw - 48px)`;
-
-                return (
-                  <article key={photo.id || photo.src} className="w-full">
-                    <div
-                      className="w-full mx-auto"
-                      style={{ maxWidth: `${maxLandscapeW}px` }}
-                    >
-                      {reducedMotion ? (
-                        <FieldPhoto
-                          photo={photo}
-                          priority={false}
-                          showCaption={false}
-                          sizes={sizes}
-                          onClick={() => setLightboxIndex(photoIndex)}
-                        />
-                      ) : (
-                        <CoverRevealCard
-                          photo={photo}
-                          index={photoIndex}
-                          priority={false}
-                          showCaption={false}
-                          sizes={sizes}
-                          onSelect={setLightboxIndex}
-                        />
-                      )}
-                      <FieldRecord photo={photo} layout="below" className="mt-7" />
-                    </div>
-                  </article>
-                );
-              }
-
-              const photoOnRight = portraitCount % 2 === 1;
-              portraitCount += 1;
-
-              const portraitMaxW = `min(100%, ${halfNativeW}px, calc(82vh * ${aspect.toFixed(4)}))`;
-              const sizes = `(min-width: 768px) min(58vw, ${halfNativeW}px), calc(100vw - 48px)`;
-
-              return (
-                <article
-                  key={photo.id || photo.src}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start md:items-center"
-                >
-                  <div
-                    className={`md:col-span-7 flex ${
-                      photoOnRight
-                        ? 'md:order-2 md:justify-end'
-                        : 'md:order-1 md:justify-start'
-                    }`}
-                  >
-                    <div className="w-full" style={{ maxWidth: portraitMaxW }}>
-                      {reducedMotion ? (
-                        <FieldPhoto
-                          photo={photo}
-                          priority={false}
-                          showCaption={false}
-                          sizes={sizes}
-                          onClick={() => setLightboxIndex(photoIndex)}
-                        />
-                      ) : (
-                        <CoverRevealCard
-                          photo={photo}
-                          index={photoIndex}
-                          priority={false}
-                          showCaption={false}
-                          sizes={sizes}
-                          onSelect={setLightboxIndex}
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  <div
-                    className={`md:col-span-5 ${
-                      photoOnRight ? 'md:order-1' : 'md:order-2'
-                    }`}
-                  >
-                    <FieldRecord photo={photo} layout="side" />
-                  </div>
-                </article>
-              );
-            });
-          })()}
+            return (
+              <ScrollRevealGalleryItem
+                key={photo.id || photo.src}
+                photo={photo}
+                index={photoIndex}
+                priority={false}
+                sizes={sizes}
+                onSelect={setLightboxIndex}
+              />
+            );
+          })}
         </div>
 
         {/* Link to all field notes */}
-        <div className="mt-14 md:mt-20 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
+        <div className="relative z-10 mt-14 md:mt-20 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
           <p className="font-mono text-xs text-muted">
             Observational records: systems, light, and animals in Nashik. Shot on phone.
           </p>
@@ -598,10 +632,11 @@ export default function Home({
       {/* 6. CONTACT */}
       <section
         id="contact"
+        data-bg-zone="dark"
         aria-label="Contact"
         className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
       >
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">
             <ChapterHeading from="05" to="06" label="contact" />
           </div>
@@ -676,10 +711,11 @@ export default function Home({
       {/* 7. FOOTER */}
       <footer
         id="footer"
+        data-bg-zone="dark"
         aria-label="Footer"
         className="max-w-[1200px] mx-auto px-6 py-16"
       >
-        <p className="font-mono text-xs text-muted tracking-wider">
+        <p className="relative z-10 font-mono text-xs text-muted tracking-wider">
           &copy; 2026 Guruvesh Bachhav
         </p>
       </footer>

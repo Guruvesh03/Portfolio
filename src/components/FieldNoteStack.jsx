@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useMotionValue, useTransform } from 'framer-motion';
+import { useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import FieldPhoto from './FieldPhoto';
 
 function clamp(v, min, max) {
@@ -16,14 +16,33 @@ export function CoverRevealCard({
   className = '',
 }) {
   const cardRef = useRef(null);
-  const progress = useMotionValue(0);
-  const [revealed, setRevealed] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const progress = useMotionValue(reducedMotion ? 1 : 0);
+  const [revealed, setRevealed] = useState(Boolean(reducedMotion));
   const [focused, setFocused] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const coverY = useTransform(progress, [0, 1], ['0%', '-100%']);
+  const imageScale = useTransform(progress, [0, 1], [isMobile ? 1.02 : 1.035, 1]);
   const captionOpacity = useTransform(progress, [0.55, 1], [0, 1]);
 
   useEffect(() => {
+    if (reducedMotion) {
+      progress.set(1);
+      setRevealed(true);
+      return;
+    }
+
     const el = cardRef.current;
     if (!el) return;
 
@@ -71,7 +90,21 @@ export function CoverRevealCard({
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [progress]);
+  }, [progress, reducedMotion]);
+
+  if (reducedMotion) {
+    return (
+      <div ref={cardRef} className={className}>
+        <FieldPhoto
+          photo={photo}
+          priority={priority}
+          showCaption={showCaption}
+          sizes={sizes}
+          onClick={() => onSelect(index)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div ref={cardRef} className={className}>
@@ -82,6 +115,7 @@ export function CoverRevealCard({
         sizes={sizes}
         onClick={() => onSelect(index)}
         coverY={coverY}
+        imageScale={imageScale}
         captionOpacity={showCaption ? captionOpacity : undefined}
         interactive={revealed || focused}
         forceVisible={focused}

@@ -44,29 +44,17 @@ function measureLineBands(el) {
   }));
 }
 
-export default function InkTitle({
-  children,
-  className = '',
-  progress: externalProgress = null,
-}) {
-  const ref = useRef(null);
+function InkTitleCanvas({ children, className = '', progress, titleRef }) {
   const linesRef = useRef([{ top: 0, height: 40 }]);
   const reducedMotion = useReducedMotion();
 
-  const { scrollYProgress: internalProgress } = useScroll({
-    target: ref,
-    offset: ['start 85%', 'start 50%'],
-  });
-
-  const activeProgress = externalProgress || internalProgress;
-
-  const paintInk = useCallback((progress) => {
-    const el = ref.current;
+  const paintInk = useCallback((value) => {
+    const el = titleRef.current;
     if (!el) return;
 
     const lines = linesRef.current;
     const count = lines.length;
-    const p = clamp(progress, 0, 1);
+    const p = clamp(value, 0, 1);
 
     if (count <= 1) {
       const edge = -FEATHER_PCT + p * (100 + FEATHER_PCT);
@@ -96,51 +84,57 @@ export default function InkTitle({
     el.style.backgroundImage = images.join(', ');
     el.style.backgroundSize = sizes.join(', ');
     el.style.backgroundPosition = positions.join(', ');
-  }, []);
+  }, [titleRef]);
 
   useLayoutEffect(() => {
     if (reducedMotion) return;
-    const el = ref.current;
+    const el = titleRef.current;
     if (!el) return;
 
+    let rafId = null;
     const remeasure = () => {
+      rafId = null;
       linesRef.current = measureLineBands(el);
-      paintInk(activeProgress.get());
+      paintInk(progress.get());
+    };
+    const schedule = () => {
+      if (rafId === null) rafId = requestAnimationFrame(remeasure);
     };
 
     remeasure();
 
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(remeasure) : null;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
     ro?.observe(el);
-    window.addEventListener('resize', remeasure);
+    window.addEventListener('resize', schedule);
     if (document.fonts && typeof document.fonts.ready?.then === 'function') {
-      document.fonts.ready.then(remeasure);
+      document.fonts.ready.then(schedule);
     }
 
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
       ro?.disconnect();
-      window.removeEventListener('resize', remeasure);
+      window.removeEventListener('resize', schedule);
     };
-  }, [reducedMotion, paintInk, activeProgress]);
+  }, [reducedMotion, paintInk, progress, titleRef]);
 
-  useMotionValueEvent(activeProgress, 'change', (latest) => {
+  useMotionValueEvent(progress, 'change', (latest) => {
     if (!reducedMotion) {
       paintInk(latest);
     }
   });
 
   useEffect(() => {
-    if (reducedMotion && ref.current) {
-      ref.current.style.backgroundImage = '';
-      ref.current.style.backgroundSize = '';
-      ref.current.style.backgroundPosition = '';
+    if (reducedMotion && titleRef.current) {
+      titleRef.current.style.backgroundImage = '';
+      titleRef.current.style.backgroundSize = '';
+      titleRef.current.style.backgroundPosition = '';
     }
-  }, [reducedMotion]);
+  }, [reducedMotion, titleRef]);
 
   if (reducedMotion) {
     return (
       <h3
-        ref={ref}
+        ref={titleRef}
         className={`text-text group-hover:text-accent transition-colors ${className}`}
       >
         {children}
@@ -150,10 +144,47 @@ export default function InkTitle({
 
   return (
     <h3
-      ref={ref}
+      ref={titleRef}
       className={`ink-title transition-colors ${className}`}
     >
       {children}
     </h3>
+  );
+}
+
+// Separate wrapper so external-progress callers (FieldRecord) never attach redundant useScroll listeners
+function InkTitleWithOwnScroll({ children, className }) {
+  const titleRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: titleRef,
+    offset: ['start 85%', 'start 50%'],
+  });
+
+  return (
+    <InkTitleCanvas progress={scrollYProgress} className={className} titleRef={titleRef}>
+      {children}
+    </InkTitleCanvas>
+  );
+}
+
+export default function InkTitle({
+  children,
+  className = '',
+  progress: externalProgress = null,
+}) {
+  const titleRef = useRef(null);
+
+  if (externalProgress) {
+    return (
+      <InkTitleCanvas progress={externalProgress} className={className} titleRef={titleRef}>
+        {children}
+      </InkTitleCanvas>
+    );
+  }
+
+  return (
+    <InkTitleWithOwnScroll className={className}>
+      {children}
+    </InkTitleWithOwnScroll>
   );
 }

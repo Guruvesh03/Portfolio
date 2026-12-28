@@ -8,7 +8,7 @@ export default function DuskBand({ direction = 'dark-to-paper' }) {
     <div
       aria-hidden="true"
       data-dusk={direction}
-      className={`relative w-full h-[50vh] min-h-[260px] max-h-[560px] -my-px pointer-events-none select-none overflow-hidden ${
+      className={`relative z-[2] w-full h-[50vh] min-h-[260px] max-h-[560px] -my-px pointer-events-none select-none overflow-hidden ${
         isReverse ? 'dusk-band-reverse' : 'dusk-band'
       }`}
     >

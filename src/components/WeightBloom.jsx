@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import {
   animate,
   motion,
-  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -113,6 +112,52 @@ function LoadWord({ word, wordIndex, totalWords }) {
   );
 }
 
+function WeightBloomScroll({ as: Tag, text, className, style, fontsTick }) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 88%', 'start 60%'],
+  });
+  const words = text.split(' ');
+
+  return (
+    <Tag ref={ref} className={className} style={{ ...style, fontWeight: END_WEIGHT }}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true" data-fonts-tick={fontsTick}>
+        {words.map((word, wi) => (
+          <React.Fragment key={`${word}-${wi}`}>
+            <ScrollWord
+              word={word}
+              wordIndex={wi}
+              totalWords={words.length}
+              progress={scrollYProgress}
+            />
+            {wi < words.length - 1 ? ' ' : null}
+          </React.Fragment>
+        ))}
+      </span>
+    </Tag>
+  );
+}
+
+function WeightBloomLoad({ as: Tag, text, className, style, fontsTick }) {
+  const words = text.split(' ');
+
+  return (
+    <Tag className={className} style={{ ...style, fontWeight: END_WEIGHT }}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true" data-fonts-tick={fontsTick}>
+        {words.map((word, wi) => (
+          <React.Fragment key={`${word}-${wi}`}>
+            <LoadWord word={word} wordIndex={wi} totalWords={words.length} />
+            {wi < words.length - 1 ? ' ' : null}
+          </React.Fragment>
+        ))}
+      </span>
+    </Tag>
+  );
+}
+
 export default function WeightBloom({
   as: Tag = 'h2',
   text,
@@ -120,40 +165,36 @@ export default function WeightBloom({
   className = '',
   style = undefined,
 }) {
-  const ref = useRef(null);
   const reducedMotion = useReducedMotion();
   const [fontsTick, setFontsTick] = useState(0);
 
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start 88%', 'start 60%'],
-  });
-
-  // Fallback motion value keeps hooks unconditional
-  const unusedMv = useMotionValue(1);
-  const activeProgress = mode === 'scroll' ? scrollYProgress : unusedMv;
-
-  // Recalculate reserved measurements after fonts load and on resize
+  // Recalculate reserved measurements after fonts load and on debounced resize
   useEffect(() => {
     let active = true;
+    let resizeTimer = null;
+
     const bump = () => {
       if (active) setFontsTick((n) => n + 1);
+    };
+    const handleResize = () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(bump, 120);
     };
 
     if (document.fonts && typeof document.fonts.ready?.then === 'function') {
       document.fonts.ready.then(bump);
     }
-    window.addEventListener('resize', bump);
+    window.addEventListener('resize', handleResize, { passive: true });
     return () => {
       active = false;
-      window.removeEventListener('resize', bump);
+      if (resizeTimer) clearTimeout(resizeTimer);
+      window.removeEventListener('resize', handleResize);
     };
   }, []);
 
   if (reducedMotion) {
     return (
       <Tag
-        ref={ref}
         className={className}
         style={{
           ...style,
@@ -166,34 +207,25 @@ export default function WeightBloom({
     );
   }
 
-  const words = text.split(' ');
+  if (mode === 'load') {
+    return (
+      <WeightBloomLoad
+        as={Tag}
+        text={text}
+        className={className}
+        style={style}
+        fontsTick={fontsTick}
+      />
+    );
+  }
 
   return (
-    <Tag ref={ref} className={className} style={{ ...style, fontWeight: END_WEIGHT }}>
-      {/* Screen readers announce the full heading once as one sentence */}
-      <span className="sr-only">{text}</span>
-
-      <span aria-hidden="true" data-fonts-tick={fontsTick}>
-        {words.map((word, wi) => (
-          <React.Fragment key={`${word}-${wi}`}>
-            {mode === 'load' ? (
-              <LoadWord
-                word={word}
-                wordIndex={wi}
-                totalWords={words.length}
-              />
-            ) : (
-              <ScrollWord
-                word={word}
-                wordIndex={wi}
-                totalWords={words.length}
-                progress={activeProgress}
-              />
-            )}
-            {wi < words.length - 1 ? ' ' : null}
-          </React.Fragment>
-        ))}
-      </span>
-    </Tag>
+    <WeightBloomScroll
+      as={Tag}
+      text={text}
+      className={className}
+      style={style}
+      fontsTick={fontsTick}
+    />
   );
 }

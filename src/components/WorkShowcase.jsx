@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence,
-  LayoutGroup,
   motion,
   useReducedMotion,
   useScroll,
@@ -18,14 +17,13 @@ const HIGHLIGHT_PHRASES = {
 };
 
 const CASE_EASE = [0.2, 0.7, 0.2, 1];
-const CASE_DURATION = 0.6;
 
 function WorkCard({
   project,
   featured,
   featuredIndex,
-  isHiddenForModal,
   reducedMotion,
+  isMobile,
   onOpen,
 }) {
   const wrapperRef = useRef(null);
@@ -34,7 +32,8 @@ function WorkCard({
     offset: ['start 95%', 'start 62%'],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], [16, 0]);
+  const y = useTransform(scrollYProgress, [0, 1], [isMobile ? 10 : 16, 0]);
+  const ruleScaleX = useTransform(scrollYProgress, [0, 0.65], [0, 1]);
 
   const placementClass = featured
     ? featuredIndex % 2 === 1
@@ -48,16 +47,31 @@ function WorkCard({
       onClick={(e) => onOpen(project, e.currentTarget)}
       data-cursor="view"
       aria-haspopup="dialog"
-      className={`group relative w-full text-left flex flex-col justify-between bg-transparent hover:bg-text/[0.025] border-t border-line rounded-[var(--radius-photo)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg cursor-pointer ${
+      className={`group relative w-full text-left flex flex-col justify-between bg-transparent hover:bg-text/[0.025] rounded-[var(--radius-photo)] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg cursor-pointer ${
         featured
           ? 'pt-7 sm:pt-9 pb-8 sm:pb-10 px-2 sm:px-3 -mx-2 sm:-mx-3 w-[calc(100%+16px)] sm:w-[calc(100%+24px)]'
           : 'pt-6 pb-7 px-2 -mx-2 w-[calc(100%+16px)] h-full'
-      } ${isHiddenForModal ? 'opacity-0 pointer-events-none' : ''}`}
+      }`}
     >
+      {/* Scroll-linked base hairline drawing left-to-right */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-0 right-0 h-[1px] overflow-hidden"
+      >
+        {reducedMotion ? (
+          <span className="block w-full h-full bg-line" />
+        ) : (
+          <motion.span
+            className="block w-full h-full bg-muted/35 origin-left"
+            style={{ scaleX: ruleScaleX, willChange: 'transform' }}
+          />
+        )}
+      </span>
+
       {/* Top accent hairline sweeping across on hover/focus */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-[-1px] left-0 right-0 h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 motion-safe:group-focus-visible:scale-x-100"
+        className="pointer-events-none absolute top-0 left-0 right-0 h-[1px] bg-accent origin-left scale-x-0 transition-transform duration-300 ease-out motion-safe:group-hover:scale-x-100 motion-safe:group-focus-visible:scale-x-100"
       />
 
       <div className={featured ? 'flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-8' : 'space-y-4'}>
@@ -172,11 +186,22 @@ function WorkCard({
 export default function WorkShowcase({ projects }) {
   const reducedMotion = useReducedMotion();
   const [selectedProject, setSelectedProject] = useState(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
   const modalRef = useRef(null);
   const closeBtnRef = useRef(null);
   const lastTriggerRef = useRef(null);
   const pushedHistoryRef = useRef(false);
   const isOpenRef = useRef(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const featuredProjects = projects.filter((p) => p.featured !== false);
   const otherProjects = projects.filter((p) => p.featured === false);
@@ -276,17 +301,17 @@ export default function WorkShowcase({ projects }) {
   }, [selectedProject, closeModal]);
 
   return (
-    <LayoutGroup id="selected-work">
+    <div>
       {/* Featured: 3 large open journal entries alternating left and right on desktop */}
-      <div className="space-y-6 md:space-y-10">
+      <div className="relative z-10 space-y-6 md:space-y-10">
         {featuredProjects.map((project, idx) => (
           <div key={project.id} className="grid grid-cols-1 md:grid-cols-12">
             <WorkCard
               project={project}
               featured
               featuredIndex={idx}
-              isHiddenForModal={selectedProject?.id === project.id}
               reducedMotion={reducedMotion}
+              isMobile={isMobile}
               onOpen={openModal}
             />
           </div>
@@ -295,7 +320,7 @@ export default function WorkShowcase({ projects }) {
 
       {/* Other three: open journal row (1 col phone, 2 col tablet so titles never split, 3 col desktop) */}
       {otherProjects.length > 0 && (
-        <div className="mt-10 md:mt-14 pt-6">
+        <div className="relative z-10 mt-10 md:mt-14 pt-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-8 items-stretch">
             {otherProjects.map((project) => (
               <WorkCard
@@ -303,8 +328,8 @@ export default function WorkShowcase({ projects }) {
                 project={project}
                 featured={false}
                 featuredIndex={0}
-                isHiddenForModal={selectedProject?.id === project.id}
                 reducedMotion={reducedMotion}
+                isMobile={isMobile}
                 onOpen={openModal}
               />
             ))}
@@ -497,6 +522,6 @@ export default function WorkShowcase({ projects }) {
           </div>
         )}
       </AnimatePresence>
-    </LayoutGroup>
+    </div>
   );
 }

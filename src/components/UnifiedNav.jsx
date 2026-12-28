@@ -130,43 +130,32 @@ export default function UnifiedNav({
     return () => mq.removeEventListener('change', update);
   }, []);
 
-  // Track active [data-theme] band behind the pill (reversible) and sync <meta name="theme-color">
+  // Track active [data-bg-zone] behind the pill (reversible) and sync <meta name="theme-color">
   useEffect(() => {
     const syncThemeColor = (theme) => {
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute('content', theme === 'paper' ? '#F3EEE3' : '#0A0D0C');
+        meta.setAttribute('content', theme === 'paper' ? '#FFFFFF' : '#0A0D0C');
       }
     };
 
-    if (isPhotography || introActive || mode === 'dark') {
+    if (isPhotography || introActive) {
       setNavTheme('dark');
       syncThemeColor('dark');
       return;
     }
 
     const detectTheme = () => {
-      const probeY = 40; // vertical midpoint of the floating pill (16px + 24px)
-      const dusk1 = document.querySelector('[data-dusk="dark-to-paper"]');
-      const dusk2 = document.querySelector('[data-dusk="paper-to-dark"]');
+      const probeY = window.innerHeight * 0.45;
+      const zones = document.querySelectorAll('main [data-bg-zone]');
       let found = 'dark';
 
-      if (dusk1 && dusk2) {
-        const r1 = dusk1.getBoundingClientRect();
-        const r2 = dusk2.getBoundingClientRect();
-        const mid1 = r1.top + r1.height / 2;
-        const mid2 = r2.top + r2.height / 2;
-        if (probeY >= mid1 && probeY < mid2) {
-          found = 'paper';
+      for (let i = 0; i < zones.length; i++) {
+        const rect = zones[i].getBoundingClientRect();
+        if (rect.top <= probeY && rect.bottom > probeY) {
+          found = zones[i].getAttribute('data-bg-zone') === 'paper' ? 'paper' : 'dark';
+          break;
         }
-      } else {
-        const bands = document.querySelectorAll('main [data-theme]');
-        bands.forEach((band) => {
-          const rect = band.getBoundingClientRect();
-          if (rect.top <= probeY && rect.bottom > probeY) {
-            found = band.getAttribute('data-theme') === 'paper' ? 'paper' : 'dark';
-          }
-        });
       }
 
       setNavTheme((prev) => {
@@ -511,24 +500,32 @@ export default function UnifiedNav({
       return;
     }
 
+    let bottomRafId = null;
     const handleScroll = () => {
-      if (window.scrollY < 100) {
-        setActiveSection(null);
-        return;
-      }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 60) {
-        setActiveSection('contact');
-        lastActiveRef.current = 'contact';
-      }
+      if (bottomRafId !== null) return;
+      bottomRafId = requestAnimationFrame(() => {
+        bottomRafId = null;
+        if (window.scrollY < 100) {
+          setActiveSection(null);
+          return;
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 60) {
+          setActiveSection('contact');
+          lastActiveRef.current = 'contact';
+        }
+      });
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
 
-    const sectionIds = ['hero', 'about', 'work', 'stack', 'pause', 'field-notes', 'contact'];
+    const sectionIds = ['hero', 'about', 'work', 'stack', 'pause', 'pause-light', 'field-notes', 'contact'];
     const elements = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
 
     if (elements.length === 0) {
-      return () => window.removeEventListener('scroll', handleScroll);
+      return () => {
+        if (bottomRafId !== null) cancelAnimationFrame(bottomRafId);
+        window.removeEventListener('scroll', handleScroll);
+      };
     }
 
     const observer = new IntersectionObserver(
@@ -536,7 +533,7 @@ export default function UnifiedNav({
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           const id = entry.target.id;
-          if (id === 'hero' || id === 'pause') {
+          if (id === 'hero' || id === 'pause' || id === 'pause-light') {
             setActiveSection(null);
           } else if (id === 'about') {
             setActiveSection('about');
@@ -560,6 +557,7 @@ export default function UnifiedNav({
 
     elements.forEach((el) => observer.observe(el));
     return () => {
+      if (bottomRafId !== null) cancelAnimationFrame(bottomRafId);
       window.removeEventListener('scroll', handleScroll);
       observer.disconnect();
     };
@@ -622,6 +620,8 @@ export default function UnifiedNav({
   const highlightTransition = reducedMotion
     ? { duration: 0 }
     : { duration: 0.3, ease: HIGHLIGHT_EASE };
+  // Hide floating navbar completely on /photography and inside #field-notes on Home
+  const isNavHidden = (isPhotography || activeSection === 'photography') && !menuOpen;
 
   return (
     <>
@@ -634,7 +634,11 @@ export default function UnifiedNav({
       </a>
 
       {/* Unified Floating Centred Pill */}
-      <div className="unified-nav-shell" data-theme={navTheme}>
+      <div
+        className={`unified-nav-shell ${isNavHidden ? 'nav-hidden' : ''}`}
+        data-theme={navTheme}
+        aria-hidden={isNavHidden}
+      >
         <motion.nav
           aria-label="Primary"
           className="unified-nav-pill flex items-center gap-1 font-sans select-none whitespace-nowrap"
@@ -675,8 +679,8 @@ export default function UnifiedNav({
                 onClick={handleHomeClick}
                 aria-label="Guruvesh Bachhav, scroll to top"
                 data-cursor="target"
-                tabIndex={nameInteractive ? 0 : -1}
-                aria-hidden={!nameInteractive}
+                tabIndex={nameInteractive && !isNavHidden ? 0 : -1}
+                aria-hidden={!nameInteractive || isNavHidden}
                 className={`h-full inline-flex items-center pl-4 pr-3.5 mr-1 rounded-full text-text hover:text-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   nameInteractive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
                 }`}

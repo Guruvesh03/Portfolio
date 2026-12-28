@@ -12,6 +12,7 @@ export default function FieldPhoto({
   captionOpacity,
   shadowOpacity,
   coverY,
+  imageScale,
   interactive = true,
   forceVisible = false,
   onFocus,
@@ -73,21 +74,40 @@ export default function FieldPhoto({
           aria-label={onClick ? `View photo: ${photo.caption}` : undefined}
         >
           {!hasError ? (
-            <img
-              src={defaultSrc}
-              srcSet={srcSet}
-              sizes={sizes}
-              alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
-              width={photo.width}
-              height={photo.height}
-              loading={priority ? 'eager' : 'lazy'}
-              decoding="async"
-              onLoad={() => setIsLoaded(true)}
-              onError={() => setHasError(true)}
-              className={`block w-full h-full object-contain transition-opacity duration-300 motion-reduce:transition-none ${
-                isLoaded ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
+            imageScale !== undefined ? (
+              <motion.img
+                src={defaultSrc}
+                srcSet={srcSet}
+                sizes={sizes}
+                alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
+                width={photo.width}
+                height={photo.height}
+                loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
+                onLoad={() => setIsLoaded(true)}
+                onError={() => setHasError(true)}
+                style={forceVisible ? { scale: 1 } : { scale: imageScale, willChange: 'transform' }}
+                className={`block w-full h-full object-contain transition-opacity duration-300 motion-reduce:transition-none ${
+                  isLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            ) : (
+              <img
+                src={defaultSrc}
+                srcSet={srcSet}
+                sizes={sizes}
+                alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
+                width={photo.width}
+                height={photo.height}
+                loading={priority ? 'eager' : 'lazy'}
+                decoding="async"
+                onLoad={() => setIsLoaded(true)}
+                onError={() => setHasError(true)}
+                className={`block w-full h-full object-contain transition-opacity duration-300 motion-reduce:transition-none ${
+                  isLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            )
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-surface text-center">
               <span className="font-mono text-[11px] text-muted tracking-wider uppercase mb-1">

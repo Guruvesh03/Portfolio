@@ -54,15 +54,15 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
 
   return (
     <div ref={recordRef} className={`w-full select-text ${className}`}>
-      {/* Number + Title */}
-      <div className="mb-4">
-        <span className="font-mono text-xs text-accent tabular-nums block mb-2">
+      {/* Number + Title (quieter editorial scale so photographs lead) */}
+      <div className="mb-3">
+        <span className="font-mono text-[11px] text-accent tabular-nums block mb-1.5">
           {photo.id}
         </span>
         <InkTitle
           progress={titleProgress}
-          className={`font-serif font-normal leading-[1.08] tracking-tight ${
-            isBelow ? 'text-2xl sm:text-3xl md:text-[2.2rem]' : 'text-2xl sm:text-3xl md:text-[2.4rem]'
+          className={`font-serif font-normal leading-[1.12] tracking-tight ${
+            isBelow ? 'text-xl sm:text-2xl md:text-[1.5rem]' : 'text-xl sm:text-2xl md:text-[1.6rem]'
           }`}
         >
           {photo.title}
@@ -70,7 +70,7 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
       </div>
 
       {/* Drawing 1px hairline */}
-      <div aria-hidden="true" className="relative h-[1px] w-full overflow-hidden mb-4">
+      <div aria-hidden="true" className="relative h-[1px] w-full overflow-hidden mb-3">
         {reducedMotion ? (
           <span className="block w-full h-full bg-muted/45" />
         ) : (
@@ -83,9 +83,9 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
 
       {/* Ordered record sections (empty fields omitted) */}
       {isBelow ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-10 gap-y-4 items-start">
-          {/* Left column: place/year + story (max ~60ch) */}
-          <div className="lg:col-span-7 space-y-4 min-w-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-3 items-start">
+          {/* Left column: place/year + story */}
+          <div className="lg:col-span-7 space-y-2.5 min-w-0">
             {sections
               .filter((s) => s.type === 'meta' || s.type === 'story')
               .map((sec) => {
@@ -102,11 +102,11 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
                     reducedMotion={reducedMotion}
                   >
                     {sec.type === 'meta' ? (
-                      <p className="font-mono text-xs text-muted tracking-wider">
+                      <p className="font-mono text-[11px] text-muted tracking-wider">
                         <EditableField value={sec.value} />
                       </p>
                     ) : (
-                      <p className="font-sans text-[15px] sm:text-base text-text/90 leading-relaxed font-light max-w-[60ch]">
+                      <p className="font-sans text-[13.5px] sm:text-sm text-text/90 leading-relaxed font-light max-w-[54ch]">
                         {sec.value}
                       </p>
                     )}
@@ -127,7 +127,7 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
                 return (
                   <div
                     key={sec.key}
-                    className={`${fIdx > 0 ? 'border-t border-line pt-3' : 'lg:pt-0 pt-3 border-t border-line lg:border-t-0'} pb-3`}
+                    className={`${fIdx > 0 ? 'border-t border-line pt-2.5' : 'lg:pt-0 pt-2.5 border-t border-line lg:border-t-0'} pb-2.5`}
                   >
                     <MaskedBlock
                       scrollYProgress={scrollYProgress}
@@ -135,10 +135,10 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
                       end={end}
                       reducedMotion={reducedMotion}
                     >
-                      <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em] block mb-1">
+                      <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em] block mb-0.5">
                         {sec.label}
                       </span>
-                      <p className="font-sans text-sm sm:text-[15px] text-text/85 leading-relaxed font-light max-w-[60ch]">
+                      <p className="font-sans text-[12.5px] sm:text-[13px] text-text/85 leading-relaxed font-light max-w-[50ch]">
                         {sec.value}
                       </p>
                     </MaskedBlock>
@@ -156,7 +156,7 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
             return (
               <div
                 key={sec.key}
-                className={`${idx > 0 ? 'border-t border-line pt-3.5' : ''} pb-3.5`}
+                className={`${idx > 0 ? 'border-t border-line pt-2.5' : ''} pb-2.5`}
               >
                 <MaskedBlock
                   scrollYProgress={scrollYProgress}
@@ -165,19 +165,19 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
                   reducedMotion={reducedMotion}
                 >
                   {sec.type === 'meta' ? (
-                    <p className="font-mono text-xs text-muted tracking-wider">
+                    <p className="font-mono text-[11px] text-muted tracking-wider">
                       <EditableField value={sec.value} />
                     </p>
                   ) : sec.type === 'story' ? (
-                    <p className="font-sans text-[15px] sm:text-base text-text/90 leading-relaxed font-light max-w-[60ch]">
+                    <p className="font-sans text-[13.5px] sm:text-sm text-text/90 leading-relaxed font-light max-w-[50ch]">
                       {sec.value}
                     </p>
                   ) : (
                     <>
-                      <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em] block mb-1">
+                      <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em] block mb-0.5">
                         {sec.label}
                       </span>
-                      <p className="font-sans text-sm sm:text-[15px] text-text/85 leading-relaxed font-light max-w-[60ch]">
+                      <p className="font-sans text-[12.5px] sm:text-[13px] text-text/85 leading-relaxed font-light max-w-[50ch]">
                         {sec.value}
                       </p>
                     </>

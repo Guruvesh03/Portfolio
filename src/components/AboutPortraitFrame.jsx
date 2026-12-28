@@ -35,7 +35,8 @@ export default function AboutPortraitFrame({ children }) {
     }
   });
 
-  const portraitY = useTransform(onceProgress, [0, 1], [20, 0]);
+  const portraitY = useTransform(onceProgress, [0, 1], [16, 0]);
+  const portraitScale = useTransform(onceProgress, [0, 1], [0.985, 1]);
   const portraitOpacity = useTransform(onceProgress, [0, 1], [0, 1]);
 
   return (
@@ -46,6 +47,7 @@ export default function AboutPortraitFrame({ children }) {
         <motion.div
           style={{
             y: portraitY,
+            scale: portraitScale,
             opacity: portraitOpacity,
             willChange: 'transform, opacity',
           }}

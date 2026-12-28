@@ -127,7 +127,7 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
                 return (
                   <div
                     key={sec.key}
-                    className={`${fIdx > 0 ? 'border-t border-line/70 pt-3' : 'lg:pt-0 pt-3 border-t border-line/70 lg:border-t-0'} pb-3`}
+                    className={`${fIdx > 0 ? 'border-t border-line pt-3' : 'lg:pt-0 pt-3 border-t border-line lg:border-t-0'} pb-3`}
                   >
                     <MaskedBlock
                       scrollYProgress={scrollYProgress}
@@ -156,7 +156,7 @@ export default function FieldRecord({ photo, layout = 'side', className = '' }) 
             return (
               <div
                 key={sec.key}
-                className={`${idx > 0 ? 'border-t border-line/70 pt-3.5' : ''} pb-3.5`}
+                className={`${idx > 0 ? 'border-t border-line pt-3.5' : ''} pb-3.5`}
               >
                 <MaskedBlock
                   scrollYProgress={scrollYProgress}

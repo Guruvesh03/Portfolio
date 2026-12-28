@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion';
 
 const FULL_COLOR = 'var(--text)';
-const DIM_COLOR = 'rgba(233, 236, 232, 0.26)';
+const DIM_COLOR = 'var(--ink-dim)';
 const FEATHER_PCT = 14;
 
 function clamp(v, min, max) {

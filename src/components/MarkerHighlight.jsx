@@ -9,7 +9,7 @@ import {
 } from 'framer-motion';
 
 const EASE = [0.2, 0.7, 0.2, 1];
-export const STROKE_COLOR = 'rgba(93, 187, 99, 0.24)';
+export const STROKE_COLOR = 'var(--marker-fill)';
 
 // Hand-drawn uneven marker stroke shape
 export const MARKER_PATH =

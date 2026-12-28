@@ -63,7 +63,7 @@ function WorkCard({
       <div className={featured ? 'flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-8' : 'space-y-4'}>
         {/* Large editorial journal index number */}
         <span
-          className={`font-serif font-light tabular-nums leading-none text-accent/80 group-hover:text-accent transition-colors shrink-0 ${
+          className={`font-serif font-light tabular-nums leading-none text-accent transition-colors shrink-0 ${
             featured
               ? 'text-4xl sm:text-5xl md:text-[3.5rem] sm:min-w-[4.25rem]'
               : 'text-3xl sm:text-[2.25rem] block'
@@ -115,13 +115,13 @@ function WorkCard({
                 text={project.description}
                 phrase={HIGHLIGHT_PHRASES[project.id]}
                 mode="scroll"
-                className={`font-sans text-muted leading-relaxed font-light ${
+                className={`font-sans text-text/90 leading-relaxed font-light ${
                   featured ? 'text-sm sm:text-base max-w-[62ch]' : 'text-sm line-clamp-4'
                 }`}
               />
             ) : (
               <p
-                className={`font-sans text-muted leading-relaxed font-light ${
+                className={`font-sans text-text/85 leading-relaxed font-light ${
                   featured
                     ? 'text-sm sm:text-base max-w-[62ch]'
                     : 'text-sm line-clamp-4'
@@ -135,7 +135,7 @@ function WorkCard({
           {/* Stack as a plain mono line + subtle mobile/compact Open cue */}
           <div className="pt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             {project.stack && project.stack.length > 0 && (
-              <p className="font-mono text-[11.5px] leading-relaxed text-text/65 group-hover:text-text/80 transition-colors">
+              <p className="font-mono text-[11.5px] leading-relaxed text-text/75 group-hover:text-text transition-colors">
                 {project.stack.join(' · ')}
               </p>
             )}
@@ -412,7 +412,7 @@ export default function WorkShowcase({ projects }) {
                 )}
 
                 {selectedProject.problem && (
-                  <div className="pt-5 border-t border-line/60">
+                  <div className="pt-5 border-t border-line">
                     <h3 className="font-mono text-xs text-muted uppercase tracking-wider mb-1.5">
                       Problem
                     </h3>
@@ -425,7 +425,7 @@ export default function WorkShowcase({ projects }) {
                 )}
 
                 {selectedProject.hardPart && (
-                  <div className="pt-5 border-t border-line/60">
+                  <div className="pt-5 border-t border-line">
                     <h3 className="font-mono text-xs text-muted uppercase tracking-wider mb-1.5">
                       The hard part
                     </h3>
@@ -438,7 +438,7 @@ export default function WorkShowcase({ projects }) {
                 )}
 
                 {selectedProject.note && (
-                  <div className="pt-5 border-t border-line/60">
+                  <div className="pt-5 border-t border-line">
                     <h3 className="font-mono text-xs text-muted uppercase tracking-wider mb-1.5">
                       Note
                     </h3>
@@ -451,7 +451,7 @@ export default function WorkShowcase({ projects }) {
                 )}
 
                 {selectedProject.stack && selectedProject.stack.length > 0 && (
-                  <div className="pt-5 border-t border-line/60">
+                  <div className="pt-5 border-t border-line">
                     <h3 className="font-mono text-xs text-muted uppercase tracking-wider mb-2">
                       Stack
                     </h3>
@@ -462,7 +462,7 @@ export default function WorkShowcase({ projects }) {
                 )}
 
                 {selectedProject.links && selectedProject.links.length > 0 && (
-                  <div className="pt-5 border-t border-line/60">
+                  <div className="pt-5 border-t border-line">
                     <h3 className="font-mono text-xs text-muted uppercase tracking-wider mb-2">
                       Links
                     </h3>
@@ -472,7 +472,7 @@ export default function WorkShowcase({ projects }) {
                         return isEditableLink ? (
                           <span
                             key={link.label}
-                            className="inline-flex items-center gap-1 font-mono text-xs px-2.5 py-0.5 text-silver bg-white/[0.06] rounded-full"
+                            className="inline-flex items-center gap-1 font-mono text-xs px-2.5 py-0.5 text-silver bg-text/[0.06] rounded-full"
                           >
                             <span>{link.label}:</span>
                             <span>{link.href}</span>

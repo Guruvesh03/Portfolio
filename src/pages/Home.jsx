@@ -7,6 +7,7 @@ import AboutInkParagraph from '../components/AboutInkParagraph';
 import AboutPortraitFrame from '../components/AboutPortraitFrame';
 import ChapterHeading from '../components/ChapterHeading';
 import CopyEmailControl from '../components/CopyEmailControl';
+import DuskBand from '../components/DuskBand';
 import { CoverRevealCard } from '../components/FieldNoteStack';
 import FieldPhoto from '../components/FieldPhoto';
 import FieldRecord from '../components/FieldRecord';
@@ -14,6 +15,7 @@ import Greeting from '../components/Greeting';
 import LedgerDraw from '../components/LedgerDraw';
 import Lightbox from '../components/Lightbox';
 import MarkerHighlight from '../components/MarkerHighlight';
+import PauseSection from '../components/PauseSection';
 import WeightBloom from '../components/WeightBloom';
 import WorkShowcase from '../components/WorkShowcase';
 
@@ -70,11 +72,12 @@ export default function Home({
 
   return (
     <main id="main-content" className="w-full">
-      {/* 1. HERO (photo band on top, then a solid dark block in --bg) */}
+      {/* 1. HERO (dark theme, ends cleanly into Dusk band) */}
       <section
         id="hero"
+        data-theme="dark"
         aria-label="Hero"
-        className="relative w-full border-b border-line bg-bg"
+        className="relative w-full bg-bg text-text"
       >
         {/* Photo band: sized so greeting, name, intro, role line and CTAs fit comfortably on 1366x768 and 390x844 */}
         <div
@@ -112,7 +115,7 @@ export default function Home({
             className="absolute top-0 left-0 right-0 h-[120px] pointer-events-none z-10"
             style={{
               background:
-                'linear-gradient(to bottom, rgba(10, 13, 12, 0.35) 0%, transparent 100%)',
+                'linear-gradient(to bottom, var(--hero-scrim-top) 0%, transparent 100%)',
             }}
             aria-hidden="true"
           />
@@ -211,7 +214,7 @@ export default function Home({
               <div className="flex items-center gap-4 flex-wrap flex-shrink-0">
                 <a
                   href="#work"
-                  className="min-h-[44px] px-6 py-2.5 rounded-full border border-accent text-accent hover:bg-[rgba(93,187,99,0.12)] transition-colors font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  className="min-h-[44px] px-6 py-2.5 rounded-full border border-accent text-accent hover:bg-accent/10 transition-colors font-sans text-sm font-medium inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   <span>View work</span>
                   <span aria-hidden="true">&#x2197;</span>
@@ -231,12 +234,17 @@ export default function Home({
         </div>
       </section>
 
-      {/* 2. ABOUT (full-bleed --surface-2 band with vertical padding 7rem) */}
-      <section
-        id="about"
-        aria-label="About"
-        className="w-full bg-surface-2 py-28 border-b border-line scroll-mt-[80px]"
-      >
+      {/* Seamless Dusk band: Dark -> Paper */}
+      <DuskBand direction="dark-to-paper" />
+
+      {/* PAPER BAND: About, Selected work, Stack (all start on exact #F3EEE3) */}
+      <div data-theme="paper" className="w-full bg-bg text-text">
+        {/* 2. ABOUT */}
+        <section
+          id="about"
+          aria-label="About"
+          className="w-full bg-bg py-28 border-b border-line scroll-mt-[80px]"
+        >
         <div className="max-w-[1200px] mx-auto px-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Columns 1 to 3: The Label */}
@@ -297,7 +305,7 @@ export default function Home({
                       ? { duration: 0 }
                       : { duration: 0.5, delay: 0.2, ease: [0.2, 0.7, 0.2, 1] }
                   }
-                  className="min-h-[44px] inline-flex items-center font-sans text-sm text-text hover:text-accent underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2"
+                  className="min-h-[44px] inline-flex items-center font-sans text-sm text-text hover:text-accent underline underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                 >
                   Download resume
                 </motion.a>
@@ -367,7 +375,7 @@ export default function Home({
               />
 
               {/* Three mono lines: Building, Learning, Practicing */}
-              <div id="now" className="pt-4 border-t border-line/60 space-y-3 font-sans text-sm">
+              <div id="now" className="pt-4 border-t border-line space-y-3 font-sans text-sm">
                 <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
                   <span className="font-mono text-xs text-muted uppercase tracking-wider min-w-[90px]">
                     Building:
@@ -420,7 +428,7 @@ export default function Home({
       <section
         id="stack"
         aria-label="Stack"
-        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
+        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 scroll-mt-[80px]"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">
@@ -431,13 +439,21 @@ export default function Home({
           </div>
         </div>
       </section>
+      </div>
 
-      {/* 5. FIELD NOTES / PHOTOGRAPHY (editorial mixed-orientation teaser with field records) */}
-      <section
-        id="field-notes"
-        aria-label="Field notes"
-        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
-      >
+      {/* Seamless Dusk band: Paper -> Dark */}
+      <DuskBand direction="paper-to-dark" />
+
+      {/* DARK BAND: Pause, Field notes, Contact, Footer */}
+      <div data-theme="dark" className="w-full bg-bg text-text">
+        <PauseSection />
+
+        {/* 5. FIELD NOTES / PHOTOGRAPHY (editorial mixed-orientation teaser with field records) */}
+        <section
+          id="field-notes"
+          aria-label="Field notes"
+          className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 border-b border-line scroll-mt-[80px]"
+        >
         <div className="mb-12 md:mb-16">
           <ChapterHeading from="04" to="05" label="field notes" />
         </div>
@@ -643,6 +659,7 @@ export default function Home({
           &copy; 2026 Guruvesh Bachhav
         </p>
       </footer>
+      </div>
 
       {/* Lightbox for Home Teaser */}
       <Lightbox

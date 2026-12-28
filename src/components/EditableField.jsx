@@ -10,9 +10,9 @@ function renderEditBadge(text, key) {
   return (
     <span
       key={key}
-      className="inline-flex items-baseline gap-1.5 px-2.5 py-0.5 bg-white/[0.06] rounded-full text-silver font-mono text-xs select-none"
+      className="inline-flex items-baseline gap-1.5 px-2.5 py-0.5 bg-text/[0.06] rounded-full text-silver font-mono text-xs select-none"
     >
-      <span className="text-[9px] font-mono font-bold tracking-wider uppercase px-1.5 py-0.5 bg-white/10 rounded-full text-text leading-none">
+      <span className="text-[9px] font-mono font-bold tracking-wider uppercase px-1.5 py-0.5 bg-text/10 rounded-full text-text leading-none">
         EDIT
       </span>
       {innerText ? <span className="text-text/90">{innerText}</span> : null}

@@ -16,7 +16,7 @@ export default function Photography() {
   let portraitCounter = 0;
 
   return (
-    <main id="main-content" className="w-full min-h-screen bg-bg text-text pb-28 md:pb-40">
+    <main id="main-content" data-theme="dark" className="w-full min-h-screen bg-bg text-text pb-28 md:pb-40">
       <section
         id="field-notes-archive"
         aria-label="Field notes archive"

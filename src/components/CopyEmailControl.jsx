@@ -144,7 +144,7 @@ export default function CopyEmailControl({ email }) {
             className="pointer-events-none select-none absolute bottom-[calc(100%+6px)] right-0 lg:bottom-auto lg:top-0 lg:bottom-0 lg:my-auto lg:right-auto lg:left-[calc(100%+18px)] h-fit w-max z-20"
             style={{ transformOrigin: 'center center' }}
           >
-            <div className="relative px-2.5 py-1 flex flex-col items-center justify-center font-mono uppercase leading-none text-[#5dbb63]/80">
+            <div className="relative px-2.5 py-1 flex flex-col items-center justify-center font-mono uppercase leading-none text-accent">
               {/* Slightly uneven ink border drawn with SVG turbulence filter (text stays sharp) */}
               <svg
                 aria-hidden="true"
@@ -176,8 +176,8 @@ export default function CopyEmailControl({ email }) {
                   width="109"
                   height="37"
                   rx="2"
-                  fill="rgba(93, 187, 99, 0.05)"
-                  stroke="rgba(93, 187, 99, 0.58)"
+                  fill="var(--stamp-bg)"
+                  stroke="var(--stamp-stroke)"
                   strokeWidth="1.5"
                   filter={`url(#ink-edge-${filterId})`}
                 />
@@ -188,7 +188,7 @@ export default function CopyEmailControl({ email }) {
                   height="32"
                   rx="1"
                   fill="none"
-                  stroke="rgba(93, 187, 99, 0.28)"
+                  stroke="var(--stamp-stroke-inner)"
                   strokeWidth="0.75"
                   filter={`url(#ink-edge-${filterId})`}
                 />
@@ -197,7 +197,7 @@ export default function CopyEmailControl({ email }) {
               <span className="relative z-10 text-[10px] font-semibold tracking-[0.2em]">
                 COPIED
               </span>
-              <span className="relative z-10 text-[8px] tracking-[0.12em] text-[#5dbb63]/65 mt-0.5 tabular-nums">
+              <span className="relative z-10 text-[8px] tracking-[0.12em] text-accent mt-0.5 tabular-nums">
                 {stampDate}
               </span>
             </div>

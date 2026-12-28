@@ -74,6 +74,7 @@ export default function Lightbox({
       {isOpen && currentPhoto && (
         <motion.div
           ref={modalRef}
+          data-theme="dark"
           role="dialog"
           aria-modal="true"
           aria-label="Field notes photo lightbox"
@@ -166,7 +167,7 @@ export default function Lightbox({
               <div className="flex flex-col sm:flex-row sm:items-baseline gap-x-6 gap-y-1 pt-1 text-xs">
                 {currentPhoto.light && (
                   <p className="text-muted">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted/70 mr-2">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted mr-2">
                       Light:
                     </span>
                     <span className="font-sans text-text/80">{currentPhoto.light}</span>
@@ -174,7 +175,7 @@ export default function Lightbox({
                 )}
                 {currentPhoto.lookCloser && (
                   <p className="text-muted">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted/70 mr-2">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted mr-2">
                       Look closer:
                     </span>
                     <span className="font-sans text-text/80">{currentPhoto.lookCloser}</span>

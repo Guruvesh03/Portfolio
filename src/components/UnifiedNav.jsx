@@ -45,6 +45,7 @@ export default function UnifiedNav({
   );
   const [resumeAvailable, setResumeAvailable] = useState(true);
   const [activeSection, setActiveSection] = useState(isPhotography ? 'photography' : null);
+  const [navTheme, setNavTheme] = useState('dark');
   const [menuOpen, setMenuOpen] = useState(false);
   const [nameInteractive, setNameInteractive] = useState(isPhotography);
   const [travelFontSize, setTravelFontSize] = useState(96);
@@ -80,6 +81,72 @@ export default function UnifiedNav({
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
   }, []);
+
+  // Track active [data-theme] band behind the pill (reversible) and sync <meta name="theme-color">
+  useEffect(() => {
+    const syncThemeColor = (theme) => {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute('content', theme === 'paper' ? '#F3EEE3' : '#0A0D0C');
+      }
+    };
+
+    if (isPhotography || introActive) {
+      setNavTheme('dark');
+      syncThemeColor('dark');
+      return;
+    }
+
+    const detectTheme = () => {
+      const probeY = 40; // vertical midpoint of the floating pill (16px + 24px)
+      const dusk1 = document.querySelector('[data-dusk="dark-to-paper"]');
+      const dusk2 = document.querySelector('[data-dusk="paper-to-dark"]');
+      let found = 'dark';
+
+      if (dusk1 && dusk2) {
+        const r1 = dusk1.getBoundingClientRect();
+        const r2 = dusk2.getBoundingClientRect();
+        const mid1 = r1.top + r1.height / 2;
+        const mid2 = r2.top + r2.height / 2;
+        if (probeY >= mid1 && probeY < mid2) {
+          found = 'paper';
+        }
+      } else {
+        const bands = document.querySelectorAll('main [data-theme]');
+        bands.forEach((band) => {
+          const rect = band.getBoundingClientRect();
+          if (rect.top <= probeY && rect.bottom > probeY) {
+            found = band.getAttribute('data-theme') === 'paper' ? 'paper' : 'dark';
+          }
+        });
+      }
+
+      setNavTheme((prev) => {
+        if (prev !== found) syncThemeColor(found);
+        return prev === found ? prev : found;
+      });
+      syncThemeColor(found);
+    };
+
+    let rafId = null;
+    const schedule = () => {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          detectTheme();
+        });
+      }
+    };
+
+    detectTheme();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [isPhotography, introActive, location.pathname]);
 
   // Verify /resume.pdf actually exists (hide Resume link if missing or SPA HTML fallback)
   useEffect(() => {
@@ -519,7 +586,7 @@ export default function UnifiedNav({
       </a>
 
       {/* Unified Floating Centred Pill */}
-      <div className="unified-nav-shell">
+      <div className="unified-nav-shell" data-theme={navTheme}>
         <motion.nav
           aria-label="Primary"
           className="unified-nav-pill flex items-center gap-1 font-sans select-none whitespace-nowrap"
@@ -625,7 +692,7 @@ export default function UnifiedNav({
                 className={`relative h-[38px] ml-1.5 inline-flex items-center justify-center px-4 rounded-full text-[13.5px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   activeSection === 'contact'
                     ? 'text-bg bg-accent'
-                    : 'text-accent bg-accent/15 border border-accent/35 hover:bg-accent hover:text-bg'
+                    : 'text-accent bg-accent/10 border border-accent/40 hover:bg-accent hover:text-bg'
                 }`}
               >
                 <span className="relative z-10 leading-none">Say hello</span>
@@ -700,7 +767,7 @@ export default function UnifiedNav({
       {/* Mobile Menu Overlay + Focus-Trapped Sheet */}
       <AnimatePresence>
         {menuOpen && !isDesktop && (
-          <div className="fixed inset-0 z-[49] md:hidden" role="presentation">
+          <div className="fixed inset-0 z-[49] md:hidden" data-theme={navTheme} role="presentation">
             {/* Outside tap backdrop */}
             <motion.div
               aria-hidden="true"
@@ -742,8 +809,8 @@ export default function UnifiedNav({
                   onClick={handleHomeClick}
                   className={`min-h-[48px] px-4 rounded-full flex items-center justify-between text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     !isPhotography && activeSection === null
-                      ? 'text-text bg-white/[0.08]'
-                      : 'text-text/90 hover:text-accent hover:bg-white/[0.05]'
+                      ? 'text-text bg-text/[0.08]'
+                      : 'text-text/90 hover:text-accent hover:bg-text/[0.05]'
                   }`}
                 >
                   <span>Home</span>
@@ -760,8 +827,8 @@ export default function UnifiedNav({
                       aria-current={isActive ? 'location' : undefined}
                       className={`min-h-[48px] px-4 rounded-full flex items-center justify-between text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         isActive
-                          ? 'text-text bg-white/[0.08]'
-                          : 'text-text/90 hover:text-accent hover:bg-white/[0.05]'
+                          ? 'text-text bg-text/[0.08]'
+                          : 'text-text/90 hover:text-accent hover:bg-text/[0.05]'
                       }`}
                     >
                       <span>{item.label}</span>
@@ -775,7 +842,7 @@ export default function UnifiedNav({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setMenuOpen(false)}
-                    className="min-h-[48px] px-4 rounded-full flex items-center justify-between text-[15px] text-text/90 hover:text-accent hover:bg-white/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="min-h-[48px] px-4 rounded-full flex items-center justify-between text-[15px] text-text/90 hover:text-accent hover:bg-text/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <span>Resume</span>
                     <span aria-hidden="true" className="text-muted text-sm">&#x2197;</span>
@@ -786,7 +853,7 @@ export default function UnifiedNav({
                   <a
                     href={isPhotography ? '/#contact' : '#contact'}
                     onClick={(e) => handleSectionLink(e, 'contact', '#contact')}
-                    className="min-h-[48px] px-4 rounded-full flex items-center justify-center text-[15px] font-medium bg-accent/15 border border-accent/40 text-accent hover:bg-accent hover:text-bg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="min-h-[48px] px-4 rounded-full flex items-center justify-center text-[15px] font-medium bg-accent/10 border border-accent/40 text-accent hover:bg-accent hover:text-bg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     Say hello
                   </a>
@@ -801,7 +868,8 @@ export default function UnifiedNav({
       {!isPhotography && !reducedMotion && isDesktop && (
         <motion.div
           aria-hidden="true"
-          className="fixed top-0 left-0 z-[51] pointer-events-none select-none font-serif font-bold text-text tracking-[-0.03em] leading-none whitespace-nowrap py-1"
+          data-theme={navTheme}
+          className="fixed top-0 left-0 z-[51] pointer-events-none select-none font-serif font-bold text-text tracking-[-0.03em] leading-none whitespace-nowrap py-1 transition-colors duration-200"
           style={{
             fontFamily: 'var(--font-serif)',
             fontWeight: 700,

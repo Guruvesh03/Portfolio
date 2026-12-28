@@ -134,12 +134,12 @@ export default function FieldPhoto({
             <div className="flex-shrink-0">
               <EditableField
                 value={photo.year}
-                className="text-muted/70 group-hover:text-muted transition-colors duration-300"
+                className="text-muted group-hover:text-text transition-colors duration-300"
               />
             </div>
           </div>
           {photo.alt && !photo.alt.startsWith('[EDIT') && (
-            <p className="font-sans text-[11px] leading-relaxed text-muted/80 line-clamp-2">
+            <p className="font-sans text-[11px] leading-relaxed text-muted line-clamp-2">
               {photo.alt}
             </p>
           )}

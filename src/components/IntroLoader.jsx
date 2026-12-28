@@ -389,6 +389,7 @@ export default function IntroLoader({
   return (
     <div
       aria-hidden="true"
+      data-theme="dark"
       className={`fixed inset-0 z-[90] overflow-hidden ${
         isExpanding ? 'pointer-events-none' : 'pointer-events-auto'
       }`}
@@ -472,7 +473,7 @@ export default function IntroLoader({
             className="absolute top-0 left-0 right-0 h-[120px]"
             style={{
               background:
-                'linear-gradient(to bottom, rgba(10, 13, 12, 0.35) 0%, transparent 100%)',
+                'linear-gradient(to bottom, var(--hero-scrim-top) 0%, transparent 100%)',
             }}
           />
           <div

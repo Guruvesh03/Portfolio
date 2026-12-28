@@ -55,7 +55,7 @@ export default function AboutPortraitFrame({ children }) {
             width="99.5"
             height="99.5"
             fill="none"
-            stroke="rgba(138, 148, 142, 0.36)"
+            stroke="var(--portrait-frame)"
             strokeWidth="1"
             vectorEffect="non-scaling-stroke"
           />
@@ -66,7 +66,7 @@ export default function AboutPortraitFrame({ children }) {
             width="99.5"
             height="99.5"
             fill="none"
-            stroke="rgba(138, 148, 142, 0.36)"
+            stroke="var(--portrait-frame)"
             strokeWidth="1"
             vectorEffect="non-scaling-stroke"
             pathLength="1"

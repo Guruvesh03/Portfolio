@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
 import {
   AnimatePresence,
   LayoutGroup,
@@ -26,6 +27,51 @@ function easeOutCubic(t) {
   return 1 - Math.pow(1 - t, 3);
 }
 
+function ThemeIcon({ mode }) {
+  if (mode === 'dark') {
+    // Sun icon (click switches to light mode)
+    return (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2" />
+        <path d="M12 20v2" />
+        <path d="m4.93 4.93 1.41 1.41" />
+        <path d="m17.66 17.66 1.41 1.41" />
+        <path d="M2 12h2" />
+        <path d="M20 12h2" />
+        <path d="m6.34 17.66-1.41 1.41" />
+        <path d="m19.07 4.93-1.41 1.41" />
+      </svg>
+    );
+  }
+  // Moon icon (click switches to dark mode)
+  return (
+    <svg
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+    </svg>
+  );
+}
+
 export default function UnifiedNav({
   heroRef,
   heroWord1Ref,
@@ -39,6 +85,8 @@ export default function UnifiedNav({
   const navigate = useNavigate();
   const isPhotography = location.pathname === '/photography';
   const reducedMotion = useReducedMotion();
+  const { mode, toggleMode } = useTheme();
+  const toggleLabel = mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
 
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= DESKTOP_BREAKPOINT : true
@@ -91,7 +139,7 @@ export default function UnifiedNav({
       }
     };
 
-    if (isPhotography || introActive) {
+    if (isPhotography || introActive || mode === 'dark') {
       setNavTheme('dark');
       syncThemeColor('dark');
       return;
@@ -146,7 +194,7 @@ export default function UnifiedNav({
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [isPhotography, introActive, location.pathname]);
+  }, [isPhotography, introActive, location.pathname, mode]);
 
   // Verify /resume.pdf actually exists (hide Resume link if missing or SPA HTML fallback)
   useEffect(() => {
@@ -689,7 +737,7 @@ export default function UnifiedNav({
                 onClick={(e) => handleSectionLink(e, 'contact', '#contact')}
                 data-cursor="target"
                 aria-current={activeSection === 'contact' ? 'location' : undefined}
-                className={`relative h-[38px] ml-1.5 inline-flex items-center justify-center px-4 rounded-full text-[13.5px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`relative h-[44px] ml-1 inline-flex items-center justify-center px-4 rounded-full text-[13.5px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   activeSection === 'contact'
                     ? 'text-bg bg-accent'
                     : 'text-accent bg-accent/10 border border-accent/40 hover:bg-accent hover:text-bg'
@@ -697,6 +745,17 @@ export default function UnifiedNav({
               >
                 <span className="relative z-10 leading-none">Say hello</span>
               </a>
+
+              <button
+                type="button"
+                onClick={toggleMode}
+                aria-label={toggleLabel}
+                title={toggleLabel}
+                data-cursor="target"
+                className="min-w-[44px] min-h-[44px] h-[44px] w-[44px] ml-0.5 inline-flex items-center justify-center rounded-full text-muted hover:text-text hover:bg-text/[0.08] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer shrink-0"
+              >
+                <ThemeIcon mode={mode} />
+              </button>
             </LayoutGroup>
           </div>
 
@@ -741,7 +800,7 @@ export default function UnifiedNav({
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-menu"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="h-[38px] inline-flex items-center gap-2 px-3.5 rounded-full text-[13px] font-medium text-text hover:text-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
+              className="h-[44px] inline-flex items-center gap-2 px-3.5 rounded-full text-[13px] font-medium text-text hover:text-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer"
             >
               <span className="leading-none">{menuOpen ? 'Close' : 'Menu'}</span>
               <span
@@ -849,7 +908,16 @@ export default function UnifiedNav({
                   </a>
                 )}
 
-                <div className="pt-2 mt-1 border-t border-line">
+                <div className="pt-2 mt-1 border-t border-line flex flex-col gap-1.5">
+                  <button
+                    type="button"
+                    onClick={toggleMode}
+                    aria-label={toggleLabel}
+                    className="min-h-[48px] px-4 rounded-full flex items-center justify-between text-[15px] text-text/90 hover:text-accent hover:bg-text/[0.05] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent cursor-pointer w-full"
+                  >
+                    <span>{mode === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+                    <ThemeIcon mode={mode} />
+                  </button>
                   <a
                     href={isPhotography ? '/#contact' : '#contact'}
                     onClick={(e) => handleSectionLink(e, 'contact', '#contact')}

@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { projects } from '../data/projects';
-import { heroImage, portraitImage, photos } from '../data/photos';
+import { heroImage, portraitPrintImage, portraitCutoutImage, photos } from '../data/photos';
+import { useTheme } from '../context/ThemeContext';
 import AboutInkParagraph from '../components/AboutInkParagraph';
 import AboutPortraitFrame from '../components/AboutPortraitFrame';
 import ChapterHeading from '../components/ChapterHeading';
@@ -69,6 +70,13 @@ export default function Home({
   const [portraitImgFailed, setPortraitImgFailed] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const reducedMotion = useReducedMotion();
+  const { mode } = useTheme();
+  const isDarkMode = mode === 'dark';
+  const activePortrait = isDarkMode ? portraitCutoutImage : portraitPrintImage;
+
+  React.useEffect(() => {
+    setPortraitImgFailed(false);
+  }, [mode]);
 
   return (
     <main id="main-content" className="w-full">
@@ -234,16 +242,16 @@ export default function Home({
         </div>
       </section>
 
-      {/* Seamless Dusk band: Dark -> Paper */}
-      <DuskBand direction="dark-to-paper" />
+      {/* Seamless Dusk band: Dark -> Paper (removed completely in dark mode so zero empty gap) */}
+      {!isDarkMode && <DuskBand direction="dark-to-paper" />}
 
-      {/* PAPER BAND: About, Selected work, Stack (all start on exact #F3EEE3) */}
-      <div data-theme="paper" className="w-full bg-bg text-text">
+      {/* MIDDLE BAND: Paper in light mode, Dark in dark mode */}
+      <div data-theme={isDarkMode ? 'dark' : 'paper'} className="theme-band w-full bg-bg text-text">
         {/* 2. ABOUT */}
         <section
           id="about"
           aria-label="About"
-          className="w-full bg-bg py-28 border-b border-line scroll-mt-[80px]"
+          className="theme-band w-full bg-bg py-28 border-b border-line scroll-mt-[80px]"
         >
         <div className="max-w-[1200px] mx-auto px-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
@@ -313,31 +321,49 @@ export default function Home({
               <div className="w-full max-w-[340px] lg:max-w-[360px] md:sticky md:top-24">
                 <AboutPortraitFrame>
                   <figure className="w-full">
-                    <div
-                      data-cursor="target"
-                      className="portrait-wrapper focus-within:ring-1 focus-within:ring-accent"
-                    >
-                      {!portraitImgFailed ? (
-                        <img
-                          src={portraitImage.src}
-                          alt="Guruvesh Bachhav smiling outdoors with green hills behind him"
-                          width={portraitImage.width}
-                          height={portraitImage.height}
-                          decoding="sync"
-                          onError={() => setPortraitImgFailed(true)}
-                          className="portrait-img"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-                          <span className="font-mono text-xs text-muted/70 tracking-widest uppercase">
-                            portrait
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    {portraitImage.caption && (
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={mode}
+                        initial={reducedMotion ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={reducedMotion ? undefined : { opacity: 0 }}
+                        transition={{
+                          duration: reducedMotion ? 0 : 0.4,
+                          ease: [0.2, 0.7, 0.2, 1],
+                        }}
+                        data-cursor="target"
+                        className={
+                          isDarkMode
+                            ? 'portrait-cutout-wrapper focus-within:ring-1 focus-within:ring-accent'
+                            : 'portrait-wrapper focus-within:ring-1 focus-within:ring-accent'
+                        }
+                      >
+                        {!portraitImgFailed ? (
+                          <img
+                            src={activePortrait.src}
+                            alt={
+                              isDarkMode
+                                ? 'Guruvesh Bachhav portrait'
+                                : 'Guruvesh Bachhav smiling outdoors with green hills behind him'
+                            }
+                            width={activePortrait.width}
+                            height={activePortrait.height}
+                            decoding="sync"
+                            onError={() => setPortraitImgFailed(true)}
+                            className={isDarkMode ? 'portrait-cutout-img' : 'portrait-img'}
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
+                            <span className="font-mono text-xs text-muted tracking-widest uppercase">
+                              portrait
+                            </span>
+                          </div>
+                        )}
+                      </motion.div>
+                    </AnimatePresence>
+                    {activePortrait.caption && (
                       <figcaption className="mt-3 font-mono text-xs text-muted text-center md:text-left">
-                        {portraitImage.caption}
+                        {activePortrait.caption}
                       </figcaption>
                     )}
                   </figure>
@@ -424,7 +450,9 @@ export default function Home({
       <section
         id="stack"
         aria-label="Stack"
-        className="max-w-[1200px] mx-auto px-6 py-24 md:py-32 scroll-mt-[80px]"
+        className={`max-w-[1200px] mx-auto px-6 py-24 md:py-32 scroll-mt-[80px] ${
+          isDarkMode ? 'border-b border-line' : ''
+        }`}
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
           <div className="md:col-span-3">
@@ -437,8 +465,8 @@ export default function Home({
       </section>
       </div>
 
-      {/* Seamless Dusk band: Paper -> Dark */}
-      <DuskBand direction="paper-to-dark" />
+      {/* Seamless Dusk band: Paper -> Dark (removed completely in dark mode so zero empty gap) */}
+      {!isDarkMode && <DuskBand direction="paper-to-dark" />}
 
       {/* DARK BAND: Pause, Field notes, Contact, Footer */}
       <div data-theme="dark" className="w-full bg-bg text-text">

@@ -171,33 +171,40 @@ async function buildHero() {
   };
 }
 
-async function buildPortrait() {
+async function buildPortraitPrint() {
   const portraitPath = path.join(ORIGINALS_DIR, 'portrait.png');
   const hash = getHash(portraitPath);
   const fileName = `portrait.${hash}.webp`;
   const portraitDest = path.join(IMAGES_DIR, fileName);
 
-  console.log('Building Portrait print (4:5 sharp WebP q94, metadata stripped, no filters)...');
+  console.log('Building Light-mode Portrait print (4:5 sharp WebP q94, metadata stripped, no filters)...');
 
   const srcMeta = await sharp(portraitPath).rotate().metadata();
-  const targetW = srcMeta.width;
-  const targetH = Math.round((targetW * 5) / 4);
-  const maxTop = Math.max(0, (srcMeta.height || targetH) - targetH);
-  // Trim slightly more open sky from top than bottom to preserve full mountains & torso balance
-  const extractTop = Math.round(maxTop * 0.72);
+  const srcW = srcMeta.width || 1086;
+  const srcH = srcMeta.height || 1358;
+  const targetRatio = 4 / 5;
+  const currentRatio = srcW / srcH;
 
-  await sharp(portraitPath)
-    .rotate()
-    .extract({ left: 0, top: extractTop, width: targetW, height: Math.min(targetH, srcMeta.height || targetH) })
+  let pipeline = sharp(portraitPath).rotate();
+  if (Math.abs(currentRatio - targetRatio) > 0.005) {
+    if (currentRatio > targetRatio) {
+      const cropW = Math.round(srcH * targetRatio);
+      const cropLeft = Math.round((srcW - cropW) / 2);
+      pipeline = pipeline.extract({ left: cropLeft, top: 0, width: cropW, height: srcH });
+    } else {
+      const cropH = Math.round(srcW / targetRatio);
+      const maxTop = Math.max(0, srcH - cropH);
+      const extractTop = Math.round(maxTop * 0.72);
+      pipeline = pipeline.extract({ left: 0, top: extractTop, width: srcW, height: cropH });
+    }
+  }
+
+  await pipeline
     .toColorspace('srgb')
     .keepIccProfile()
-    .webp({
-      quality: 94,
-      effort: 6,
-    })
+    .webp({ quality: 94, effort: 6 })
     .toFile(portraitDest);
 
-  // Strip GPS/XMP/IPTC/EXIF location metadata while keeping ICC profile
   try {
     await exiftool.write(portraitDest, {}, [
       '-all=',
@@ -205,7 +212,7 @@ async function buildPortrait() {
       '-overwrite_original',
     ]);
   } catch (err) {
-    console.warn('Portrait exiftool notice:', err.message);
+    console.warn('Portrait print exiftool notice:', err.message);
   }
 
   const meta = await sharp(portraitDest).metadata();
@@ -217,6 +224,122 @@ async function buildPortrait() {
     height: meta.height,
     sizeKb: (stat.size / 1024).toFixed(1),
     originalFile: 'portrait.png',
+    generatedFileName: fileName,
+  };
+}
+
+async function buildPortraitCutout() {
+  const cutoutPath = path.join(ORIGINALS_DIR, 'portrait-cutout.png');
+  const hash = getHash(cutoutPath);
+  const fileName = `portrait-cutout.${hash}.webp`;
+  const cutoutDest = path.join(IMAGES_DIR, fileName);
+
+  console.log('Building Dark-mode Portrait cutout (1px soft alpha trim, wedge cleanup, WebP q95)...');
+
+  const { data, info } = await sharp(cutoutPath)
+    .toColorspace('srgb')
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const W = info.width;
+  const H = info.height;
+  const C = info.channels;
+
+  // 1. Measure opaque vertical bounds & cleanly remove the isolated lower-left warm olive wedge
+  let maxOpaqueY = 0;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * C;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const a = data[i + 3];
+      if (a <= 10) continue;
+
+      // Stray wedge lies in lower-left outside sleeve contour (y >= 1438, x <= 212),
+      // distinctly darker & warmer (r > b) than the pale neutral striped sleeve.
+      if (y >= 1438 && x <= 212) {
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if ((lum < 118 && r - b >= 8) || (y >= 1485 && x <= 190 && lum < 175)) {
+          data[i + 3] = 0;
+          continue;
+        }
+      }
+      if (y > maxOpaqueY) maxOpaqueY = y;
+    }
+  }
+
+  // 2. Soft 1px alpha trim around outer fringe (min of 3x3 cross eroded 1px, slightly feathered)
+  const alphaOrig = new Uint8Array(W * H);
+  for (let p = 0; p < W * H; p++) {
+    alphaOrig[p] = data[p * C + 3];
+  }
+
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      const p = y * W + x;
+      const a = alphaOrig[p];
+      if (a === 0) continue;
+
+      const n = alphaOrig[p - W];
+      const s = alphaOrig[p + W];
+      const l = alphaOrig[p - 1];
+      const r = alphaOrig[p + 1];
+      const minNb = Math.min(n, s, l, r);
+
+      // Only affect outer boundary pixels (keep interior hair strands untouched!)
+      if (minNb < 220) {
+        const eroded = Math.min(a, minNb);
+        // Gentle blend keeps thin hair tips soft while trimming harsh 1px dark rim
+        data[p * C + 3] = Math.round(eroded * 0.85 + a * 0.15);
+      }
+    }
+  }
+
+  const cropH = Math.min(H, maxOpaqueY + 1);
+  // Write clean RGBA cropped to opaque torso bottom (no empty 478px dead band)
+  const alphaBuf = Buffer.alloc(W * H);
+  for (let p = 0; p < W * H; p++) alphaBuf[p] = data[p * C + 3];
+
+  // Very light 0.45px blur solely on edge alpha makes the 1px trim look organic
+  const softAlpha = await sharp(alphaBuf, { raw: { width: W, height: H, channels: 1 } })
+    .blur(0.45)
+    .raw()
+    .toBuffer();
+
+  for (let p = 0; p < W * H; p++) {
+    if (alphaOrig[p] === 0) {
+      data[p * C + 3] = 0;
+    } else if (data[p * C + 3] < 245) {
+      data[p * C + 3] = Math.min(data[p * C + 3], softAlpha[p]);
+    }
+  }
+
+  await sharp(data, { raw: { width: W, height: H, channels: C } })
+    .extract({ left: 0, top: 0, width: W, height: cropH })
+    .webp({ quality: 95, alphaQuality: 100, effort: 6 })
+    .toFile(cutoutDest);
+
+  try {
+    await exiftool.write(cutoutDest, {}, [
+      '-all=',
+      '--icc_profile:all',
+      '-overwrite_original',
+    ]);
+  } catch (err) {
+    console.warn('Portrait cutout exiftool notice:', err.message);
+  }
+
+  const meta = await sharp(cutoutDest).metadata();
+  const stat = fs.statSync(cutoutDest);
+
+  return {
+    src: `/images/${fileName}`,
+    width: meta.width,
+    height: meta.height,
+    sizeKb: (stat.size / 1024).toFixed(1),
+    originalFile: 'portrait-cutout.png',
     generatedFileName: fileName,
   };
 }
@@ -398,31 +521,39 @@ async function main() {
   }
 
   let heroData;
-  let portraitData;
+  let portraitPrintData;
+  let portraitCutoutData;
   let ogData;
   if (metaOnly) {
     const existing = await import('../src/data/photos.js');
     heroData = existing.heroImage;
-    portraitData = existing.portraitImage;
+    portraitPrintData = existing.portraitPrintImage || existing.portraitImage;
+    portraitCutoutData = existing.portraitCutoutImage;
     ogData = { src: '/og-image.jpg', sizeKb: 'unchanged' };
   } else if (portraitOnly) {
     const existing = await import('../src/data/photos.js');
     heroData = existing.heroImage;
-    portraitData = await buildPortrait();
+    portraitPrintData = await buildPortraitPrint();
+    portraitCutoutData = await buildPortraitCutout();
     ogData = { src: '/og-image.jpg', sizeKb: 'unchanged' };
   } else {
     heroData = await buildHero();
-    portraitData = await buildPortrait();
+    portraitPrintData = await buildPortraitPrint();
+    portraitCutoutData = await buildPortraitCutout();
     ogData = heroPortraitOnly ? { src: '/og-image.jpg', sizeKb: 'unchanged' } : await buildOgImage();
   }
 
   await exiftool.end();
 
   // Generate src/data/photos.js
-  const photosCode = `// Generated by scripts/build-photos.mjs — Revision 11
+  const photosCode = `// Generated by scripts/build-photos.mjs — Revision 12
 export const heroImage = ${JSON.stringify(heroData, null, 2)};
 
-export const portraitImage = ${JSON.stringify(portraitData, null, 2)};
+export const portraitPrintImage = ${JSON.stringify(portraitPrintData, null, 2)};
+
+export const portraitCutoutImage = ${JSON.stringify(portraitCutoutData, null, 2)};
+
+export const portraitImage = portraitPrintImage;
 
 export const photos = [
 ${processedPhotos
@@ -459,7 +590,8 @@ ${processedPhotos
 
   console.log('\n--- Build Summary ---');
   console.log(`Hero: ${heroData.src} (${heroData.width}x${heroData.height}, ${heroData.sizeKb} KB)`);
-  console.log(`Portrait: ${portraitData.src} (${portraitData.width}x${portraitData.height}, ${portraitData.sizeKb} KB)`);
+  console.log(`Portrait Print: ${portraitPrintData.src} (${portraitPrintData.width}x${portraitPrintData.height}, ${portraitPrintData.sizeKb} KB)`);
+  console.log(`Portrait Cutout: ${portraitCutoutData.src} (${portraitCutoutData.width}x${portraitCutoutData.height}, ${portraitCutoutData.sizeKb} KB)`);
   console.log(`OG Image: ${ogData.src} (${ogData.sizeKb} KB)`);
   console.log('\nGallery Photos:');
   console.table(

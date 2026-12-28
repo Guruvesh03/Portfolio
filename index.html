@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0A0D0C" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('portfolio_theme');
+          var mode = saved === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme-mode', mode);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme-mode', 'light');
+        }
+      })();
+    </script>
     
     <title>Guruvesh Bachhav — Software Developer</title>
     <meta name="description" content="Software developer building web applications, APIs and data-driven tools." />

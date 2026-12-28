@@ -105,7 +105,14 @@
   }
 }
 
-/* Portrait warm-white matted print (4:5, 12px mat, 6px corners, soft shadow, tilted 1.5deg, straightens on hover) */
+/* Theme crossfade (0.4s in normal motion; overridden to 0.01ms under prefers-reduced-motion) */
+.theme-band {
+  transition: background-color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Light-mode portrait warm-white matted print (4:5, 12px mat, 6px corners, soft shadow, tilted -1.5deg) */
 .portrait-wrapper {
   position: relative;
   width: 100%;
@@ -132,6 +139,45 @@ figure:hover .portrait-wrapper {
   height: auto;
   object-fit: cover;
   border-radius: 3px;
+}
+
+/* Dark-mode portrait cutout (soft studio halo, gentle bottom fade so no hard edge floats) */
+.portrait-cutout-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: visible;
+}
+
+.portrait-cutout-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: -6% -22px 0 -22px;
+  background: radial-gradient(60% 55% at 50% 42%, var(--portrait-glow-a), var(--portrait-glow-b) 48%, transparent 74%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .portrait-cutout-wrapper::before {
+    inset: -6% -20% 0 -20%;
+  }
+}
+
+.portrait-cutout-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 98%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -225,8 +271,8 @@ body {
 }
 
 .unified-nav-pill {
-  height: 48px;
-  padding: 5px;
+  height: 52px;
+  padding: 4px;
   background: var(--nav-bg);
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
@@ -234,10 +280,10 @@ body {
   box-shadow: inset 0 1px 0 var(--nav-specular);
   border-radius: var(--radius-pill);
   color: var(--text);
-  transition: background-color 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
-    border-color 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
-    color 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
-    box-shadow 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: background-color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .mobile-nav-panel {
@@ -248,9 +294,9 @@ body {
   box-shadow: inset 0 1px 0 var(--nav-specular);
   border-radius: var(--radius-panel);
   color: var(--text);
-  transition: background-color 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
-    border-color 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
-    color 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: background-color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

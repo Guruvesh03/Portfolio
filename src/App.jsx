@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import UnifiedNav from './components/UnifiedNav';
 import IntroLoader from './components/IntroLoader';
+import { ThemeProvider } from './context/ThemeContext';
 import Home from './pages/Home';
 import Photography from './pages/Photography';
 
@@ -112,6 +113,7 @@ export default function App() {
   }, []);
 
   return (
+    <ThemeProvider>
     <div className="min-h-screen bg-bg text-text flex flex-col font-sans selection:bg-accent selection:text-bg">
       <ScrollHandler />
       {introState.loaderActive && (
@@ -157,5 +159,6 @@ export default function App() {
         </Routes>
       </div>
     </div>
+    </ThemeProvider>
   );
 }

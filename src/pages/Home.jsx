@@ -197,19 +197,13 @@ export default function Home({
                 ease: [0.2, 0.7, 0.2, 1],
               }}
             >
-              {/* Left side: intro in Hanken Grotesk, then readable role line with inline accent dot */}
-              <div className="w-full min-w-0 max-w-[40rem] space-y-2.5">
-                <p className="font-sans text-base md:text-lg text-text/95 font-light leading-relaxed">
-                  Software developer building web applications, APIs and data-driven tools.
+              {/* Left side: two-line hero intro (real text, max ~60ch) */}
+              <div className="w-full min-w-0 max-w-[60ch] space-y-2.5">
+                <p className="font-sans text-base md:text-lg text-text font-normal leading-relaxed">
+                  I build the parts you don&apos;t see: APIs, data, and the logic that holds them together.
                 </p>
-                <p className="flex items-start gap-2.5 font-sans text-sm md:text-[15px] text-muted leading-relaxed">
-                  <span
-                    className="w-2 h-2 rounded-full bg-accent inline-block flex-shrink-0 mt-[0.48em]"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    Final-year Computer Engineering student, graduating 2027, looking for Python backend roles.
-                  </span>
+                <p className="font-sans text-sm md:text-[15px] text-muted leading-relaxed">
+                  I finish computer engineering in 2027, and I&apos;m looking for a team where I can grow as a Python backend developer.
                 </p>
               </div>
 

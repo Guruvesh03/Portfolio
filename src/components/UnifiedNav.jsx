@@ -160,7 +160,7 @@ export default function UnifiedNav({
     const syncThemeColor = (theme) => {
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute('content', theme === 'paper' ? '#FFFFFF' : '#0A0D0C');
+        meta.setAttribute('content', theme === 'paper' ? '#F3EEE3' : '#0A0D0C');
       }
     };
 

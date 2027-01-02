@@ -47,25 +47,34 @@ export default function Photography() {
           />
         </header>
 
-        {/* Slow sticky zoom-in gallery with editorial Instrument Serif title reveal */}
+        {/* Two-scroll gallery with alternating portraits, centred landscapes, and corner glows */}
         <div className="flex flex-col gap-12 md:gap-20">
-          {photos.map((photo, index) => {
-            const isLandscape = (photo.width || 0) > (photo.height || 0);
-            const sizes = isLandscape
-              ? '(min-width: 1024px) 840px, calc(100vw - 48px)'
-              : '(min-width: 768px) 500px, calc(100vw - 48px)';
+          {(() => {
+            let portraitCount = 0;
+            return photos.map((photo, index) => {
+              const isLandscape = (photo.width || 0) > (photo.height || 0);
+              const portraitSide = isLandscape
+                ? undefined
+                : portraitCount++ % 2 === 0
+                ? 'left'
+                : 'right';
+              const sizes = isLandscape
+                ? '(min-width: 768px) 60vw, 90vw'
+                : '(min-width: 768px) 440px, 90vw';
 
-            return (
-              <ScrollRevealGalleryItem
-                key={photo.id || photo.src}
-                photo={photo}
-                index={index}
-                priority={index === 0}
-                sizes={sizes}
-                onSelect={setLightboxIndex}
-              />
-            );
-          })}
+              return (
+                <ScrollRevealGalleryItem
+                  key={photo.id || photo.src}
+                  photo={photo}
+                  index={index}
+                  portraitSide={portraitSide}
+                  priority={index === 0}
+                  sizes={sizes}
+                  onSelect={setLightboxIndex}
+                />
+              );
+            });
+          })()}
         </div>
       </section>
 

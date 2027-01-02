@@ -26,6 +26,47 @@ async function generateBlur(filePath) {
   return `data:image/jpeg;base64,${buf.toString('base64')}`;
 }
 
+function rgbToHex(r, g, b) {
+  const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+async function sampleCornerGlows(filePath) {
+  const size = 64;
+  const patch = 12;
+  const { data, info } = await sharp(filePath)
+    .rotate()
+    .resize(size, size, { fit: 'fill' })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  const ch = info.channels;
+  const avgRegion = (x0, y0) => {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let count = 0;
+    for (let y = y0; y < y0 + patch; y++) {
+      for (let x = x0; x < x0 + patch; x++) {
+        const i = (y * size + x) * ch;
+        r += data[i];
+        g += data[i + 1];
+        b += data[i + 2];
+        count += 1;
+      }
+    }
+    return rgbToHex(r / count, g / count, b / count);
+  };
+
+  return {
+    tl: avgRegion(0, 0),
+    tr: avgRegion(size - patch, 0),
+    bl: avgRegion(0, size - patch),
+    br: avgRegion(size - patch, size - patch),
+  };
+}
+
 async function processPhoto(item) {
   const sourcePath = path.join(ORIGINALS_DIR, item.originalFile);
   const hash = getHash(sourcePath);
@@ -109,8 +150,9 @@ async function processPhoto(item) {
 
   const gridMeta = await sharp(gridDest).metadata();
 
-  // 3. 24px Blur base64
+  // 3. 24px Blur base64 + 4 corner glow colours
   const blur = await generateBlur(sourcePath);
+  const glow = await sampleCornerGlows(sourcePath);
 
   const fullStat = fs.statSync(fullDest);
   const gridStat = fs.statSync(gridDest);
@@ -124,6 +166,7 @@ async function processPhoto(item) {
     gridWidth: gridMeta.width,
     gridHeight: gridMeta.height,
     blur,
+    glow,
     fullSizeKb: (fullStat.size / 1024).toFixed(1),
     gridSizeKb: (gridStat.size / 1024).toFixed(1),
   };
@@ -497,18 +540,29 @@ async function main() {
   if (heroPortraitOnly || portraitOnly || metaOnly) {
     const existing = await import('../src/data/photos.js');
     const defsById = new Map(photoDefinitions.map((d) => [d.id, d]));
-    processedPhotos = existing.photos.map((p) => {
+    processedPhotos = [];
+    for (const p of existing.photos) {
       const def = defsById.get(p.id);
-      return {
+      const gridPath = p.grid ? path.join(PUBLIC_DIR, p.grid.replace(/^\//, '')) : null;
+      const glowSource = gridPath && fs.existsSync(gridPath)
+        ? gridPath
+        : def
+        ? path.join(ORIGINALS_DIR, def.originalFile)
+        : null;
+      const glow = glowSource && fs.existsSync(glowSource)
+        ? await sampleCornerGlows(glowSource)
+        : p.glow;
+      processedPhotos.push({
         ...p,
         ...(def?.story ? { story: def.story } : {}),
         ...(def?.light ? { light: def.light } : {}),
         ...(def?.lookCloser ? { lookCloser: def.lookCloser } : {}),
-      };
-    });
+        ...(glow ? { glow } : {}),
+      });
+    }
     console.log(
       metaOnly
-        ? 'Updating photo metadata only (--meta-only).'
+        ? 'Updating photo metadata and corner glow colours only (--meta-only).'
         : portraitOnly
         ? 'Rebuilding portrait only (--portrait-only).'
         : 'Skipping gallery and OG images (--hero-portrait).'
@@ -562,6 +616,7 @@ ${processedPhotos
       p.story ? `    story: ${JSON.stringify(p.story)},` : null,
       p.light ? `    light: ${JSON.stringify(p.light)},` : null,
       p.lookCloser ? `    lookCloser: ${JSON.stringify(p.lookCloser)},` : null,
+      p.glow ? `    glow: ${JSON.stringify(p.glow)},` : null,
     ]
       .filter(Boolean)
       .join('\n');

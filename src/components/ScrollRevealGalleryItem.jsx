@@ -4,10 +4,9 @@ import EditableField from './EditableField';
 
 // Helper to animate a single measured visual line of story text during Scroll 1 (reversible)
 function StoryLine({ line, isLast, index, total, progress }) {
-  // Stagger evenly inside [0.46, 0.88] (~0.06 step ≈ 0.08s feel while scrolling, no typewriter!)
   const startBase = 0.46;
   const maxEnd = 0.92;
-  const span = 0.20;
+  const span = 0.2;
   const step = total > 1 ? Math.min(0.06, (maxEnd - startBase - span) / (total - 1)) : 0;
   const start = startBase + index * step;
   const end = Math.min(1, start + span);
@@ -38,23 +37,24 @@ function StoryLines({ text, progress, className }) {
       if (words.length === 0) return;
 
       const styles = window.getComputedStyle(el);
-      const parentW = el.parentElement ? el.parentElement.clientWidth : el.clientWidth;
+      const parentW = el.clientWidth || (el.parentElement ? el.parentElement.clientWidth : 0);
       const maxW = parseFloat(styles.maxWidth);
       const targetW = Number.isFinite(maxW) && maxW > 0 ? Math.min(parentW, maxW) : parentW;
       if (targetW <= 0) return;
       if (!force && Math.abs(targetW - lastWidthRef.current) < 1) return;
       lastWidthRef.current = targetW;
 
-      // Measure visual line breaks using a detached hidden twin matching exact typography & target max width
       const probe = document.createElement('div');
       probe.setAttribute('aria-hidden', 'true');
       probe.style.position = 'fixed';
       probe.style.top = '-9999px';
       probe.style.left = '-9999px';
       probe.style.boxSizing = 'border-box';
+      probe.style.padding = '0';
+      probe.style.margin = '0';
       probe.style.visibility = 'hidden';
       probe.style.pointerEvents = 'none';
-      probe.style.width = `${targetW}px`;
+      probe.style.width = `${targetW - 2}px`;
       probe.style.fontFamily = styles.fontFamily;
       probe.style.fontSize = styles.fontSize;
       probe.style.fontWeight = styles.fontWeight;
@@ -127,15 +127,30 @@ function StoryLines({ text, progress, className }) {
   );
 }
 
-// Two-scroll upright showcase (100% reversible, zero dead zones):
-//   Scroll 1 ('start 90%' → 'start start'): Photo + hairline + place/year + story lines + Light/Look closer reveal
-//   Scroll 2 ('start start' → 'end end'): Centered zoom (max 1.06 phone / 1.10 desktop) + title together (0→0.65), short hold (0.65→1.00)
+// Build CSS radial-gradient layers matching each photo's four sampled corners
+function buildGlowBackground(glow) {
+  if (!glow || !glow.tl || !glow.tr || !glow.bl || !glow.br) return undefined;
+  return [
+    `radial-gradient(62% 62% at 18% 18%, ${glow.tl} 0%, transparent 72%)`,
+    `radial-gradient(62% 62% at 82% 18%, ${glow.tr} 0%, transparent 72%)`,
+    `radial-gradient(62% 62% at 18% 82%, ${glow.bl} 0%, transparent 72%)`,
+    `radial-gradient(62% 62% at 82% 82%, ${glow.br} 0%, transparent 72%)`,
+  ].join(', ');
+}
+
+// Two-scroll showcase (100% reversible, zero dead zones):
+//   - Portraits (>= 768px): alternating left/right photo beside vertically centred left-aligned info (48-64px gap)
+//   - Landscapes (>= 768px): large centred (~60vw, ~10% from top, max 62svh), info centred underneath at same width
+//   - Phones (< 768px): ~5% side space, photo on top, info underneath
+//   - Scroll 1 ('start 90%' -> 'start start'): photo + 4-corner glow + hairline + place/year + story lines + details
+//   - Scroll 2 ('start start' -> 'end end'): centred zoom (1.06 phone / 1.10 desktop) + title (0 -> 0.65), short hold
 function ScrollRevealGalleryItem({
   photo,
   index,
+  portraitSide = 'left',
   onSelect,
   priority = false,
-  sizes = '(min-width: 1024px) 840px, calc(100vw - 48px)',
+  sizes = '(min-width: 768px) 60vw, 90vw',
 }) {
   const itemRef = useRef(null);
   const imgRef = useRef(null);
@@ -251,15 +266,20 @@ function ScrollRevealGalleryItem({
   const aspect = photo.width && photo.height ? photo.width / photo.height : 0.75;
   const aspectRatioCss = photo.width && photo.height ? `${photo.width} / ${photo.height}` : '4 / 3';
   const halfNativeW = photo.width ? Math.floor(photo.width / 2) : 1152;
+  const isRightPortrait = !isLandscape && portraitSide === 'right';
+  const glowBackground = buildGlowBackground(photo.glow);
 
-  // Sized so full photo + title + enlarged story + Light + Look closer fit inside 360x740 and 1366x768 without cropping text
-  const frameMaxW = isMobile
+  // Responsive frame sizing:
+  // - Phone (< 768px): ~90% viewport width (~5% each side), height capped so full text fits on 360x740
+  // - Desktop portrait (>= 768px): fits beside left-aligned text at up to 74svh (never upscales past sharp size)
+  // - Desktop landscape (>= 768px): centred ~60vw, capped at min(62svh, 100svh - 320px) so photo + title + text always fit
+  const frameWidthCss = isMobile
     ? isLandscape
-      ? `min(100%, ${halfNativeW}px, calc(34svh * ${aspect.toFixed(4)}))`
-      : `min(100%, 340px, ${halfNativeW}px, calc(37svh * ${aspect.toFixed(4)}))`
+      ? `min(90vw, ${halfNativeW}px, calc(36svh * ${aspect.toFixed(4)}))`
+      : `min(90vw, 340px, ${halfNativeW}px, calc(37svh * ${aspect.toFixed(4)}))`
     : isLandscape
-    ? `min(100%, 760px, ${halfNativeW}px, calc(46svh * ${aspect.toFixed(4)}))`
-    : `min(100%, 440px, ${halfNativeW}px, calc(47svh * ${aspect.toFixed(4)}))`;
+    ? `min(60vw, 100%, ${halfNativeW}px, calc(min(62svh, calc(100svh - 385px)) * ${aspect.toFixed(4)}))`
+    : `min(42vw, 440px, ${halfNativeW}px, calc(72svh * ${aspect.toFixed(4)}))`;
 
   // Accurate srcSet descriptors
   const gridW = photo.gridWidth || photo.width;
@@ -281,7 +301,7 @@ function ScrollRevealGalleryItem({
     restSpeed: 0.01,
   };
 
-  // Scroll 1: Reveal photo + typography ('start 90%' -> 'start start')
+  // Scroll 1: Reveal photo + glow + typography ('start 90%' -> 'start start')
   const { scrollYProgress: revealRaw } = useScroll({
     target: itemRef,
     offset: ['start 90%', 'start start'],
@@ -362,7 +382,7 @@ function ScrollRevealGalleryItem({
     };
   }, []);
 
-  // Scroll 1 transforms — photo frame
+  // Scroll 1 transforms — photo frame & glow
   const frameOpacity = useTransform(revealProgress, [0, 0.55], [0, 1]);
   const mobileFrameScale = useTransform(revealProgress, [0, 0.62], [0.95, 1]);
   const mobileFrameY = useTransform(revealProgress, [0, 0.62], [18, 0]);
@@ -400,98 +420,158 @@ function ScrollRevealGalleryItem({
       : 'clamp(1.65rem, 3.3vw, 2.9rem)',
   };
 
+  const renderGlow = (animated) => {
+    if (!glowBackground) return null;
+    const inner = (
+      <div
+        className="w-full h-full blur-[22px] md:blur-[34px]"
+        style={{
+          backgroundImage: glowBackground,
+          opacity: 'var(--photo-glow-opacity, 0.35)',
+        }}
+      />
+    );
+    if (!animated) {
+      return (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1 md:-inset-3 z-0"
+        >
+          {inner}
+        </div>
+      );
+    }
+    return (
+      <motion.div
+        aria-hidden="true"
+        style={{ opacity: frameOpacity }}
+        className="pointer-events-none absolute -inset-1 md:-inset-3 z-0"
+      >
+        {inner}
+      </motion.div>
+    );
+  };
+
+  // Layout container classes:
+  // - Landscape: column, centred, near top (~6-10% on taller screens, slightly tighter on 768px so all text fits)
+  // - Portrait: column on phone, alternating row (gap 48-64px, vertically centred) on md+
+  const stageClass = isLandscape
+    ? 'sticky top-0 h-[100svh] flex flex-col items-center justify-center md:justify-start pt-4 pb-3 md:pt-[4svh] md:pb-3'
+    : 'sticky top-0 h-[100svh] flex flex-col items-center justify-center pt-4 pb-3 md:pt-6 md:pb-6';
+
+  const rowClass = isLandscape
+    ? 'w-full mx-auto flex flex-col items-center'
+    : `w-full max-w-[1060px] mx-auto flex flex-col items-center ${
+        isRightPortrait ? 'md:flex-row-reverse' : 'md:flex-row'
+      } md:items-center md:justify-center gap-0 md:gap-12 lg:gap-16`;
+
+  const infoBoxClass = isLandscape
+    ? 'w-full mx-auto mt-5 md:mt-5 flex flex-col gap-2 text-center'
+    : 'w-full max-w-[56ch] mx-auto md:mx-0 md:flex-1 md:min-w-0 mt-6 md:mt-0 flex flex-col gap-2 text-center md:text-left';
+
+  const storyClass = isLandscape
+    ? 'font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] w-full max-w-[56ch] mx-auto'
+    : 'font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] w-full max-w-[56ch]';
+
+  const detailsClass = isLandscape
+    ? 'grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-2 mt-0.5 border-t border-line text-left'
+    : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-2 pt-2 mt-0.5 border-t border-line text-left';
+
   if (reducedMotion) {
     return (
-      <article className="relative w-full flex flex-col items-center py-10 md:py-12">
-        <div className="relative w-full mx-auto" style={{ maxWidth: frameMaxW }}>
-          <div
-            data-cursor="view"
-            role="button"
-            tabIndex={0}
-            aria-label={`View photo: ${photo.title}${placeAndYear ? `, ${placeAndYear}` : ''}`}
-            onClick={openLightbox}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openLightbox();
-              }
-            }}
-            style={{ aspectRatio: aspectRatioCss }}
-            className="relative w-full overflow-hidden rounded-[var(--radius-photo)] bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg"
-          >
-            {!hasError ? (
-              <img
-                src={defaultSrc}
-                srcSet={srcSet}
-                sizes={sizes}
-                alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
-                width={photo.width}
-                height={photo.height}
-                loading={priority ? 'eager' : 'lazy'}
-                decoding="async"
-                onLoad={handleImgLoad}
-                onError={() => setHasError(true)}
-                className="block w-full h-full object-contain"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center p-4 bg-surface text-muted font-mono text-xs">
-                {photo.src.split('/').pop()}
-              </div>
-            )}
+      <article className="relative w-full py-10 md:py-16">
+        <div className={rowClass}>
+          <div className="relative shrink-0 w-full mx-auto md:mx-0" style={{ maxWidth: frameWidthCss }}>
+            {renderGlow(false)}
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(to top left, rgba(10, 13, 12, 0.72) 0%, rgba(10, 13, 12, 0.18) 34%, transparent 60%)',
+              data-cursor="view"
+              role="button"
+              tabIndex={0}
+              aria-label={`View photo: ${photo.title}${placeAndYear ? `, ${placeAndYear}` : ''}`}
+              onClick={openLightbox}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openLightbox();
+                }
               }}
-            />
+              style={{ aspectRatio: aspectRatioCss }}
+              className="relative z-10 w-full overflow-hidden rounded-[var(--radius-photo)] bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg"
+            >
+              {!hasError ? (
+                <img
+                  src={defaultSrc}
+                  srcSet={srcSet}
+                  sizes={sizes}
+                  alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
+                  width={photo.width}
+                  height={photo.height}
+                  loading={priority ? 'eager' : 'lazy'}
+                  decoding="async"
+                  onLoad={handleImgLoad}
+                  onError={() => setHasError(true)}
+                  className="block w-full h-full object-contain"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center p-4 bg-surface text-muted font-mono text-xs">
+                  {photo.src.split('/').pop()}
+                </div>
+              )}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(to top left, rgba(10, 13, 12, 0.72) 0%, rgba(10, 13, 12, 0.18) 34%, transparent 60%)',
+                }}
+              />
+            </div>
+
+            <h3
+              className="pointer-events-none select-none absolute right-2 sm:right-4 bottom-0 translate-y-[46%] z-20 text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] [text-shadow:0_4px_18px_rgba(0,0,0,0.85)] md:[text-shadow:none] md:drop-shadow-[0_6px_22px_rgba(0,0,0,0.8)] max-w-[92%]"
+              style={titleStyle}
+            >
+              {photo.title}
+            </h3>
           </div>
 
-          <h3
-            className="pointer-events-none select-none absolute right-2 sm:right-4 bottom-0 translate-y-[46%] z-20 text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] [text-shadow:0_4px_18px_rgba(0,0,0,0.85)] md:[text-shadow:none] md:drop-shadow-[0_6px_22px_rgba(0,0,0,0.8)] max-w-[92%]"
-            style={titleStyle}
+          <div
+            className={infoBoxClass}
+            style={isLandscape ? { maxWidth: frameWidthCss } : undefined}
           >
-            {photo.title}
-          </h3>
-        </div>
-
-        <div className="w-full max-w-[680px] mx-auto mt-7 md:mt-9 pt-2.5 border-t border-line flex flex-col gap-2 text-center">
-          {placeAndYear && (
-            <p className="font-mono text-[12px] md:text-[13px] text-text/75 tracking-wider">
-              <span className="text-accent tabular-nums mr-2">{photo.id}</span>
-              <EditableField value={placeAndYear} />
-            </p>
-          )}
-          {photo.story && (
-            <p className="font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] max-w-[56ch] mx-auto">
-              {photo.story}
-            </p>
-          )}
-          {(photo.light || photo.lookCloser) && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-2 border-t border-line text-left">
-              {photo.light && (
-                <div>
-                  <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
-                    Light
-                  </span>
-                  <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
-                    {photo.light}
-                  </p>
-                </div>
-              )}
-              {photo.lookCloser && (
-                <div>
-                  <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
-                    Look closer
-                  </span>
-                  <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
-                    {photo.lookCloser}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
+            <div className="w-full h-[1px] bg-line" aria-hidden="true" />
+            {placeAndYear && (
+              <p className="font-mono text-[12px] md:text-[13px] text-text/75 tracking-wider pt-0.5">
+                <span className="text-accent tabular-nums mr-2">{photo.id}</span>
+                <EditableField value={placeAndYear} />
+              </p>
+            )}
+            {photo.story && <p className={storyClass}>{photo.story}</p>}
+            {(photo.light || photo.lookCloser) && (
+              <div className={detailsClass}>
+                {photo.light && (
+                  <div>
+                    <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                      Light
+                    </span>
+                    <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                      {photo.light}
+                    </p>
+                  </div>
+                )}
+                {photo.lookCloser && (
+                  <div>
+                    <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                      Look closer
+                    </span>
+                    <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                      {photo.lookCloser}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </article>
     );
@@ -502,20 +582,21 @@ function ScrollRevealGalleryItem({
       ref={itemRef}
       className="relative w-full h-[155svh] md:h-[165svh]"
     >
-      {/* Sticky full-height stage: photo + enlarged readable copy fit completely inside viewport */}
-      <div className="sticky top-0 h-[100svh] flex flex-col items-center justify-center pt-4 pb-3 md:pt-5 md:pb-4">
-        <div className="w-full mx-auto flex flex-col items-center">
-          {/* Photo wrapper: revealed during Scroll 1 */}
-          <motion.div
-            ref={frameMotionRef}
-            style={
-              isMobile
-                ? { opacity: frameOpacity, scale: mobileFrameScale, y: mobileFrameY }
-                : { opacity: frameOpacity }
-            }
-            className="relative w-full mx-auto"
-          >
-            <div className="relative w-full mx-auto" style={{ maxWidth: frameMaxW }}>
+      <div className={stageClass}>
+        <div className={rowClass}>
+          {/* Photo wrapper + four-corner radial glow behind the sharp frame (Scroll 1 reveal) */}
+          <div className="relative shrink-0 w-full mx-auto md:mx-0" style={{ maxWidth: frameWidthCss }}>
+            {renderGlow(true)}
+
+            <motion.div
+              ref={frameMotionRef}
+              style={
+                isMobile
+                  ? { opacity: frameOpacity, scale: mobileFrameScale, y: mobileFrameY }
+                  : { opacity: frameOpacity }
+              }
+              className="relative z-10 w-full"
+            >
               <motion.div
                 ref={clipMotionRef}
                 data-cursor="view"
@@ -606,12 +687,14 @@ function ScrollRevealGalleryItem({
                   {photo.title}
                 </motion.h3>
               </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
 
-          {/* Enlarged readable photo record: hairline -> masked place/year -> line-by-line story -> Light & Look closer */}
-          <div className="w-full max-w-[680px] mx-auto mt-6 sm:mt-7 md:mt-8 flex flex-col gap-2 text-center">
-            {/* Drawing hairline */}
+          {/* Photo record: hairline -> masked place/year -> line-by-line story -> Light & Look closer */}
+          <div
+            className={infoBoxClass}
+            style={isLandscape ? { maxWidth: frameWidthCss } : undefined}
+          >
             <div aria-hidden="true" className="w-full h-[1px] overflow-hidden">
               <motion.span
                 ref={hairlineRef}
@@ -620,7 +703,6 @@ function ScrollRevealGalleryItem({
               />
             </div>
 
-            {/* Number & place/year sliding out of mask */}
             {placeAndYear && (
               <div className="overflow-hidden pt-0.5">
                 <motion.p
@@ -634,21 +716,19 @@ function ScrollRevealGalleryItem({
               </div>
             )}
 
-            {/* Story rising line by line (single selectable DOM copy, max 56ch) */}
             {photo.story && (
               <StoryLines
                 text={photo.story}
                 progress={revealProgress}
-                className="font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] w-full max-w-[56ch] mx-auto"
+                className={storyClass}
               />
             )}
 
-            {/* Light & Look closer shown on BOTH phones and desktop */}
             {(photo.light || photo.lookCloser) && (
               <motion.div
                 ref={detailsRef}
                 style={{ opacity: detailsOpacity, y: detailsY }}
-                className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-2 mt-0.5 border-t border-line text-left"
+                className={detailsClass}
               >
                 {photo.light && (
                   <div>

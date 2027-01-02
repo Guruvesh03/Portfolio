@@ -70,15 +70,15 @@ function MountainHorizon({ progress, reducedMotion, isPhone }) {
             ? undefined
             : { y: imgY, scale: imgScale, willChange: 'transform' }
         }
-        className="block w-full h-full object-cover object-bottom"
+        className="block w-full h-full object-cover object-bottom mix-blend-multiply"
       />
 
-      {/* Seamless pure-white top fade melting straight into #pause-light */}
+      {/* Seamless warm-paper top fade melting straight into #pause-light */}
       <div
         className="absolute inset-x-0 top-0 h-[20%] sm:h-[30%]"
         style={{
           background:
-            'linear-gradient(to bottom, #FFFFFF 0%, rgba(255, 255, 255, 0.72) 38%, transparent 100%)',
+            'linear-gradient(to bottom, #F3EEE3 0%, rgba(243, 238, 227, 0.72) 38%, transparent 100%)',
         }}
       />
 
@@ -183,7 +183,7 @@ export default function PauseSection() {
       >
         <div className="relative z-10 flex flex-col items-center text-center max-w-[920px] mx-auto px-6 pb-0 sm:pb-8 md:pb-12">
           <h2
-            className="flex flex-col items-center font-serif italic font-semibold text-[#111413] leading-[1.06] tracking-[-0.025em]"
+            className="flex flex-col items-center font-serif italic font-semibold text-[#17201C] leading-[1.06] tracking-[-0.025em]"
             style={{
               fontFamily: 'var(--font-serif)',
               fontSize: 'clamp(2.25rem, 5.6vw, 4.6rem)',

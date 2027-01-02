@@ -52,8 +52,9 @@
   --radius-panel: 14px;
   --radius: var(--radius-photo);
   --shadow-overlap: 0 18px 42px rgba(0, 0, 0, 0.52);
-  --print-mat: #FFFFFF;
-  --shadow-print: 0 20px 44px rgba(23, 32, 28, 0.12), 0 4px 12px rgba(23, 32, 28, 0.06);
+  --print-mat: #FAF6EE;
+  --shadow-print: 0 20px 44px rgba(23, 32, 28, 0.14), 0 4px 12px rgba(23, 32, 28, 0.08);
+  --photo-glow-opacity: 0.35;
 
   /* Hero image object position variables */
   --hero-pos-desktop: 50% 49%;
@@ -62,14 +63,14 @@
 }
 
 [data-theme="paper"] {
-  --bg-rgb: 255 255 255;
-  --surface-rgb: 250 250 250;
-  --surface-2-rgb: 245 245 245;
-  --text-rgb: 17 20 19;
-  --muted-rgb: 74 82 78;
-  --accent-rgb: 28 102 42;
-  --accent-deep-rgb: 20 76 31;
-  --silver-rgb: 74 82 78;
+  --bg-rgb: 243 238 227;
+  --surface-rgb: 234 227 213;
+  --surface-2-rgb: 234 227 213;
+  --text-rgb: 23 32 28;
+  --muted-rgb: 79 90 84;
+  --accent-rgb: 36 104 47;
+  --accent-deep-rgb: 26 78 35;
+  --silver-rgb: 79 90 84;
 
   --bg: rgb(var(--bg-rgb));
   --surface: rgb(var(--surface-rgb));
@@ -79,29 +80,35 @@
   --accent: rgb(var(--accent-rgb));
   --accent-deep: rgb(var(--accent-deep-rgb));
   --silver: rgb(var(--silver-rgb));
-  --line: rgba(17, 20, 19, 0.12);
+  --line: rgba(23, 32, 28, 0.15);
 
-  --marker-fill: rgba(28, 102, 42, 0.14);
-  --ink-dim: rgba(17, 20, 19, 0.22);
-  --portrait-frame: rgba(17, 20, 19, 0.18);
-  --portrait-glow-a: rgba(17, 20, 19, 0.04);
-  --portrait-glow-b: rgba(28, 102, 42, 0.05);
-  --stamp-bg: rgba(28, 102, 42, 0.05);
-  --stamp-stroke: rgba(28, 102, 42, 0.58);
-  --stamp-stroke-inner: rgba(28, 102, 42, 0.28);
+  --marker-fill: rgba(36, 104, 47, 0.16);
+  --ink-dim: rgba(23, 32, 28, 0.24);
+  --portrait-frame: rgba(23, 32, 28, 0.26);
+  --portrait-glow-a: rgba(23, 32, 28, 0.06);
+  --portrait-glow-b: rgba(36, 104, 47, 0.07);
+  --stamp-bg: rgba(36, 104, 47, 0.06);
+  --stamp-stroke: rgba(36, 104, 47, 0.58);
+  --stamp-stroke-inner: rgba(36, 104, 47, 0.28);
 
-  --nav-bg: rgba(255, 255, 255, 0.92);
-  --nav-bg-solid: #FFFFFF;
-  --nav-border: rgba(17, 20, 19, 0.12);
-  --nav-specular: rgba(255, 255, 255, 0.95);
-  --nav-lens-bg: rgba(17, 20, 19, 0.07);
-  --nav-lens-border: rgba(17, 20, 19, 0.10);
-  --menu-bg: #FFFFFF;
+  --nav-bg: rgba(243, 238, 227, 0.80);
+  --nav-bg-solid: rgba(243, 238, 227, 0.96);
+  --nav-border: rgba(23, 32, 28, 0.14);
+  --nav-specular: rgba(250, 246, 238, 0.50);
+  --nav-lens-bg: rgba(23, 32, 28, 0.09);
+  --nav-lens-border: rgba(23, 32, 28, 0.12);
+  --menu-bg: rgba(243, 238, 227, 0.96);
+  --photo-glow-opacity: 0.25;
 }
 
 @media (max-width: 767px) {
-  :root {
+  :root,
+  [data-theme="dark"] {
     --hero-pos: var(--hero-pos-mobile);
+    --photo-glow-opacity: 0.22;
+  }
+  [data-theme="paper"] {
+    --photo-glow-opacity: 0.16;
   }
 }
 
@@ -261,12 +268,15 @@ body {
   -webkit-text-fill-color: var(--bg);
 }
 
-/* Full-viewport scroll-driven canvas backdrop melting smoothly between dark (#0A0D0C) and pure white (#FFFFFF) */
+/* Full-viewport scroll-driven canvas backdrop melting smoothly between dark (#0A0D0C) and warm paper (#F3EEE3) */
 .theme-canvas-backdrop {
   transition: background-color 0.62s cubic-bezier(0.22, 0.7, 0.2, 1);
 }
 
 /* View Transitions API circular theme reveal (0.7s, cubic-bezier(0.65, 0, 0.35, 1)) */
+::view-transition {
+  background: var(--bg);
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -384,33 +394,33 @@ html.theme-vt-active [data-theme] *:not(.theme-icon-svg):not(.theme-icon-core):n
     border-color 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Seamless eased Dusk bands between Dark (#0A0D0C) and pure white (#FFFFFF) */
+/* Seamless eased Dusk bands between Dark (#0A0D0C) and warm paper (#F3EEE3) */
 .dusk-band {
   background: linear-gradient(
     to bottom,
     #0A0D0C 0%,
     #0C120F 11%,
     #111E17 22%,
-    #193022 34%,
-    #2A4834 46%,
-    #52715A 59%,
-    #95A998 71%,
-    #CFD9D0 82%,
-    #F2F5F2 91%,
-    #FFFFFF 100%
+    #193022 35%,
+    #2A4834 48%,
+    #4D6B55 61%,
+    #829682 73%,
+    #B8C1B2 84%,
+    #DDDACE 93%,
+    #F3EEE3 100%
   );
 }
 
 .dusk-band-reverse {
   background: linear-gradient(
     to bottom,
-    #FFFFFF 0%,
-    #F2F5F2 9%,
-    #CFD9D0 18%,
-    #95A998 29%,
-    #52715A 41%,
-    #2A4834 54%,
-    #193022 66%,
+    #F3EEE3 0%,
+    #DDDACE 7%,
+    #B8C1B2 16%,
+    #829682 27%,
+    #4D6B55 39%,
+    #2A4834 52%,
+    #193022 65%,
     #111E17 78%,
     #0C120F 89%,
     #0A0D0C 100%

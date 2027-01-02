@@ -106,7 +106,7 @@ export default function Home({
     });
   }, []);
 
-  // Scroll-driven full-viewport canvas theme melt (#0A0D0C <-> #FFFFFF)
+  // Scroll-driven full-viewport canvas theme melt (#0A0D0C <-> #F3EEE3)
   React.useEffect(() => {
     const detect = () => {
       const probeY = window.innerHeight * 0.45;
@@ -164,7 +164,7 @@ export default function Home({
 
   return (
     <main id="main-content" className="w-full">
-      {/* Single full-viewport backdrop that smoothly melts between #0A0D0C and #FFFFFF on scroll */}
+      {/* Single full-viewport backdrop that smoothly melts between #0A0D0C and #F3EEE3 on scroll */}
       <div
         aria-hidden="true"
         data-theme={activeCanvasTheme}
@@ -664,25 +664,34 @@ export default function Home({
         </div>
 
         <div className="relative z-10 flex flex-col gap-12 md:gap-20">
-          {HOME_PHOTO_INDICES.map((photoIndex) => {
-            const photo = photos[photoIndex];
-            if (!photo) return null;
-            const isLandscape = (photo.width || 0) > (photo.height || 0);
-            const sizes = isLandscape
-              ? '(min-width: 1024px) 840px, calc(100vw - 48px)'
-              : '(min-width: 768px) 500px, calc(100vw - 48px)';
+          {(() => {
+            let portraitCount = 0;
+            return HOME_PHOTO_INDICES.map((photoIndex) => {
+              const photo = photos[photoIndex];
+              if (!photo) return null;
+              const isLandscape = (photo.width || 0) > (photo.height || 0);
+              const portraitSide = isLandscape
+                ? undefined
+                : portraitCount++ % 2 === 0
+                ? 'left'
+                : 'right';
+              const sizes = isLandscape
+                ? '(min-width: 768px) 60vw, 90vw'
+                : '(min-width: 768px) 440px, 90vw';
 
-            return (
-              <ScrollRevealGalleryItem
-                key={photo.id || photo.src}
-                photo={photo}
-                index={photoIndex}
-                priority={false}
-                sizes={sizes}
-                onSelect={setLightboxIndex}
-              />
-            );
-          })}
+              return (
+                <ScrollRevealGalleryItem
+                  key={photo.id || photo.src}
+                  photo={photo}
+                  index={photoIndex}
+                  portraitSide={portraitSide}
+                  priority={false}
+                  sizes={sizes}
+                  onSelect={setLightboxIndex}
+                />
+              );
+            });
+          })()}
         </div>
 
         {/* Link to all field notes */}

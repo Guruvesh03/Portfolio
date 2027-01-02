@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import EditableField from './EditableField';
 
 // 3-beat upright scroll-driven showcase (100% reversible — photos re-hide cleanly):
-//   Beat 1 (0.00 → 0.18): Upright photo reveals cleanly via clip-path + opacity (scale stays 1.0)
-//   Beat 2 (0.18 → 0.34): Full unobstructed photo hold (all 4 edges visible, zero text on image)
-//   Beat 3 (0.34 → 0.74): Crisp smooth zoom-IN (scale 1.0 → 1.24) + bottom-right Instrument Serif italic title straddling the edge
-//   Exit   (0.82 → 1.00): Graceful fade & aperture close; scrolling back up reverses the entire sequence
-export default function ScrollRevealGalleryItem({
+//   Beat 1 (0.00 → 0.18): Upright photo reveals cleanly
+//     - Phones (< 768px): transform + opacity ONLY (zero clip-path repaints)
+//     - Desktop (>= 768px): clip-path aperture + opacity
+//   Beat 2 (0.18 → 0.34): Full unobstructed photo hold (scale stays 1.0, zero text on image)
+//   Beat 3 (0.34 → 0.74): Gentle centered zoom-IN (max 1.06 phones / 1.10 desktop) + bottom-right title
+//   Exit   (0.84 → 1.00): Graceful fade & close; scrolling back up reverses the entire sequence
+function ScrollRevealGalleryItem({
   photo,
   index,
   onSelect,
@@ -15,6 +17,15 @@ export default function ScrollRevealGalleryItem({
   sizes = '(min-width: 1024px) 840px, calc(100vw - 48px)',
 }) {
   const itemRef = useRef(null);
+  const imgRef = useRef(null);
+  const frameMotionRef = useRef(null);
+  const clipMotionRef = useRef(null);
+  const scrimMotionRef = useRef(null);
+  const titleMotionRef = useRef(null);
+  const metaMotionRef = useRef(null);
+  const willChangeActiveRef = useRef(false);
+  const willChangeIdleTimerRef = useRef(null);
+
   const reducedMotion = useReducedMotion();
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -29,6 +40,83 @@ export default function ScrollRevealGalleryItem({
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
   }, []);
+
+  // Clear stale inline clip-path / transform when crossing the 768px breakpoint
+  useEffect(() => {
+    if (isMobile) {
+      if (clipMotionRef.current) {
+        clipMotionRef.current.style.clipPath = '';
+        clipMotionRef.current.style.willChange = '';
+      }
+    } else if (frameMotionRef.current) {
+      frameMotionRef.current.style.transform = '';
+    }
+    willChangeActiveRef.current = false;
+  }, [isMobile]);
+
+  // Pre-load and decode image before the card enters the viewport (zero re-renders on scroll)
+  useEffect(() => {
+    const container = itemRef.current;
+    const imgEl = imgRef.current;
+    if (!container || !imgEl || hasError) return;
+
+    let cancelled = false;
+
+    const decodeWhenReady = () => {
+      if (cancelled || !imgEl) return;
+      if (imgEl.loading !== 'eager') {
+        imgEl.loading = 'eager';
+      }
+      if (imgEl.complete) {
+        if (imgEl.naturalWidth > 0) {
+          const finish = () => {
+            if (!cancelled) setIsLoaded(true);
+          };
+          if (typeof imgEl.decode === 'function') {
+            imgEl.decode().then(finish).catch(finish);
+          } else {
+            finish();
+          }
+        }
+      } else if (typeof imgEl.decode === 'function') {
+        imgEl.decode().then(() => {
+          if (!cancelled) setIsLoaded(true);
+        }).catch(() => {});
+      }
+    };
+
+    if (priority) {
+      decodeWhenReady();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          decodeWhenReady();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '1200px 0px' }
+    );
+
+    observer.observe(container);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [priority, hasError, photo.src, photo.grid]);
+
+  const handleImgLoad = () => {
+    const imgEl = imgRef.current;
+    if (imgEl && typeof imgEl.decode === 'function') {
+      imgEl.decode().then(() => setIsLoaded(true)).catch(() => setIsLoaded(true));
+    } else {
+      setIsLoaded(true);
+    }
+  };
 
   const isLandscape = (photo.width || 0) > (photo.height || 0);
   const aspect = photo.width && photo.height ? photo.width / photo.height : 0.75;
@@ -57,15 +145,72 @@ export default function ScrollRevealGalleryItem({
     offset: ['start 86%', 'end 14%'],
   });
 
-  // Slightly crisper damped spring so zoom-in feels responsive yet still velvety
+  // Responsive near-critical spring (ζ ≈ 1.20): tracks finger directly with zero lag or wobble
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 92,
-    damping: 24,
-    mass: 0.55,
-    restDelta: 0.0004,
+    stiffness: 300,
+    damping: 28,
+    mass: 0.45,
+    restDelta: 0.001,
+    restSpeed: 0.01,
   });
 
-  // Direct clip-path aperture reveal & re-hide (zero sliding cover -> zero border/corner leak)
+  // Promote GPU layers ONLY while this item is actively animating (mutates DOM refs, zero re-renders)
+  const applyWillChange = (active) => {
+    if (willChangeActiveRef.current === active) return;
+    willChangeActiveRef.current = active;
+
+    if (frameMotionRef.current) {
+      frameMotionRef.current.style.willChange = active
+        ? isMobile
+          ? 'transform, opacity'
+          : 'opacity'
+        : '';
+    }
+    if (clipMotionRef.current) {
+      clipMotionRef.current.style.willChange = active && !isMobile ? 'clip-path' : '';
+    }
+    if (imgRef.current) {
+      imgRef.current.style.willChange = active ? 'transform' : '';
+    }
+    if (scrimMotionRef.current) {
+      scrimMotionRef.current.style.willChange = active ? 'opacity' : '';
+    }
+    if (titleMotionRef.current) {
+      titleMotionRef.current.style.willChange = active ? 'transform, opacity' : '';
+    }
+    if (metaMotionRef.current) {
+      metaMotionRef.current.style.willChange = active ? 'transform, opacity' : '';
+    }
+  };
+
+  useMotionValueEvent(smoothProgress, 'change', (latest) => {
+    if (reducedMotion) return;
+    const inActiveRange = latest > 0.002 && latest < 0.998;
+    if (willChangeIdleTimerRef.current !== null) {
+      clearTimeout(willChangeIdleTimerRef.current);
+      willChangeIdleTimerRef.current = null;
+    }
+    if (inActiveRange) {
+      applyWillChange(true);
+      willChangeIdleTimerRef.current = setTimeout(() => {
+        willChangeIdleTimerRef.current = null;
+        applyWillChange(false);
+      }, 180);
+    } else {
+      applyWillChange(false);
+    }
+  });
+
+  useEffect(() => {
+    return () => {
+      if (willChangeIdleTimerRef.current !== null) {
+        clearTimeout(willChangeIdleTimerRef.current);
+      }
+      applyWillChange(false);
+    };
+  }, []);
+
+  // Desktop-only clip-path aperture reveal & re-hide (phones use transform + opacity only)
   const clipPath = useTransform(
     smoothProgress,
     [0, 0.18, 0.84, 1],
@@ -77,20 +222,18 @@ export default function ScrollRevealGalleryItem({
     ]
   );
 
+  // Mobile-only gentle transform reveal & exit (GPU-only compositor properties)
+  const mobileFrameScale = useTransform(smoothProgress, [0, 0.18, 0.84, 1], [0.94, 1, 1, 0.95]);
+  const mobileFrameY = useTransform(smoothProgress, [0, 0.18, 0.84, 1], [20, 0, 0, -14]);
+
   const frameOpacity = useTransform(smoothProgress, [0, 0.16, 0.84, 1], [0, 1, 1, 0]);
 
   // Beat 1–2: STRICTLY 1.0 (user sees full uncropped photo first)
-  // Beat 3 (0.34 → 0.74): slightly faster, tactile slow zoom-IN (1.0 → 1.24 desktop / 1.18 mobile)
+  // Beat 3 (0.34 → 0.74): subtle centered zoom-IN (max 1.06 phones / 1.10 desktop, zero edge bias)
   const zoomScale = useTransform(
     smoothProgress,
     [0, 0.34, 0.74, 1],
-    isMobile ? [1, 1, 1.18, 1.18] : [1, 1, 1.24, 1.24]
-  );
-
-  const zoomY = useTransform(
-    smoothProgress,
-    [0, 0.34, 0.74, 1],
-    isMobile ? [0, 0, -8, -8] : [0, 0, -14, -14]
+    isMobile ? [1, 1, 1.06, 1.06] : [1, 1, 1.1, 1.1]
   );
 
   // Subtle bottom-right scrim fades in only with the zoom-in so the upper half of the title reads sharply
@@ -144,7 +287,7 @@ export default function ScrollRevealGalleryItem({
                 height={photo.height}
                 loading={priority ? 'eager' : 'lazy'}
                 decoding="async"
-                onLoad={() => setIsLoaded(true)}
+                onLoad={handleImgLoad}
                 onError={() => setHasError(true)}
                 className="block w-full h-full object-contain"
               />
@@ -164,7 +307,7 @@ export default function ScrollRevealGalleryItem({
           </div>
 
           <h3
-            className="pointer-events-none select-none absolute right-2 sm:right-4 md:right-5 bottom-0 translate-y-[48%] z-20 text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] drop-shadow-[0_6px_22px_rgba(0,0,0,0.8)] max-w-[92%]"
+            className="pointer-events-none select-none absolute right-2 sm:right-4 md:right-5 bottom-0 translate-y-[48%] z-20 text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] [text-shadow:0_4px_18px_rgba(0,0,0,0.85)] md:[text-shadow:none] md:drop-shadow-[0_6px_22px_rgba(0,0,0,0.8)] max-w-[92%]"
             style={titleStyle}
           >
             {photo.title}
@@ -220,15 +363,18 @@ export default function ScrollRevealGalleryItem({
       {/* Sticky cinema viewport holding the upright frame calmly while zooming in */}
       <div className="sticky top-0 h-[100svh] flex flex-col items-center justify-center pt-14 pb-5">
         <motion.div
-          style={{
-            opacity: frameOpacity,
-            willChange: 'opacity',
-          }}
+          ref={frameMotionRef}
+          style={
+            isMobile
+              ? { opacity: frameOpacity, scale: mobileFrameScale, y: mobileFrameY }
+              : { opacity: frameOpacity }
+          }
           className="w-full mx-auto flex flex-col items-center"
         >
-          {/* Relative wrapper so bottom-right title cleanly straddles half on / half outside the clipped frame */}
+          {/* Relative wrapper so bottom-right title cleanly straddles half on / half outside the frame */}
           <div className="relative w-full mx-auto" style={{ maxWidth: frameMaxW }}>
             <motion.div
+              ref={clipMotionRef}
               data-cursor="view"
               role="button"
               tabIndex={0}
@@ -240,11 +386,11 @@ export default function ScrollRevealGalleryItem({
                   openLightbox();
                 }
               }}
-              style={{
-                aspectRatio: aspectRatioCss,
-                clipPath,
-                willChange: 'clip-path',
-              }}
+              style={
+                isMobile
+                  ? { aspectRatio: aspectRatioCss }
+                  : { aspectRatio: aspectRatioCss, clipPath }
+              }
               className="group relative w-full overflow-hidden rounded-[var(--radius-photo)] bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg"
             >
               <div
@@ -257,6 +403,7 @@ export default function ScrollRevealGalleryItem({
               >
                 {!hasError ? (
                   <motion.img
+                    ref={imgRef}
                     src={defaultSrc}
                     srcSet={srcSet}
                     sizes={sizes}
@@ -265,12 +412,11 @@ export default function ScrollRevealGalleryItem({
                     height={photo.height}
                     loading={priority ? 'eager' : 'lazy'}
                     decoding="async"
-                    onLoad={() => setIsLoaded(true)}
+                    onLoad={handleImgLoad}
                     onError={() => setHasError(true)}
                     style={{
                       scale: zoomScale,
-                      y: zoomY,
-                      willChange: 'transform',
+                      transformOrigin: 'center center',
                     }}
                     className={`block w-full h-full object-contain transition-opacity duration-300 ${
                       isLoaded ? 'opacity-100' : 'opacity-0'
@@ -290,6 +436,7 @@ export default function ScrollRevealGalleryItem({
 
               {/* Subtle bottom-right scrim appearing only as zoom-in begins */}
               <motion.div
+                ref={scrimMotionRef}
                 aria-hidden="true"
                 style={{
                   opacity: scrimOpacity,
@@ -303,15 +450,15 @@ export default function ScrollRevealGalleryItem({
             {/* Bottom-right Instrument Serif italic title — half on the photo, half outside below */}
             <div className="pointer-events-none select-none absolute right-2 sm:right-4 md:right-5 bottom-0 translate-y-[48%] z-20 max-w-[92%]">
               <motion.h3
+                ref={titleMotionRef}
                 style={{
                   ...titleStyle,
                   opacity: titleOpacity,
                   y: titleY,
                   scale: titleScale,
                   transformOrigin: 'right center',
-                  willChange: 'transform, opacity',
                 }}
-                className="text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] drop-shadow-[0_6px_22px_rgba(0,0,0,0.85)]"
+                className="text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] [text-shadow:0_4px_18px_rgba(0,0,0,0.85)] md:[text-shadow:none] md:drop-shadow-[0_6px_22px_rgba(0,0,0,0.85)]"
               >
                 {photo.title}
               </motion.h3>
@@ -320,10 +467,10 @@ export default function ScrollRevealGalleryItem({
 
           {/* Quiet compact metadata spaced cleanly below the half-protruding title */}
           <motion.div
+            ref={metaMotionRef}
             style={{
               opacity: metaOpacity,
               y: metaY,
-              willChange: 'transform, opacity',
             }}
             className="w-full max-w-[58ch] mx-auto mt-9 sm:mt-11 md:mt-12 pt-2.5 border-t border-line flex flex-col gap-1.5 text-center"
           >
@@ -364,3 +511,5 @@ export default function ScrollRevealGalleryItem({
     </article>
   );
 }
+
+export default React.memo(ScrollRevealGalleryItem);

@@ -35,6 +35,20 @@ const STACK_ROWS = [
   { key: 'tools', label: 'Tools:', content: <span className="text-text">Git, GitHub, Postman</span> },
 ];
 
+function FieldNotesCta({ count, className = '' }) {
+  return (
+    <Link
+      to="/photography"
+      className={`min-h-[48px] w-full max-w-[320px] sm:w-auto sm:max-w-none px-6 py-3 rounded-full border-[1.5px] border-accent bg-accent/10 text-text hover:bg-accent hover:text-bg active:scale-[0.99] transition-[color,background-color,border-color,transform] duration-200 font-sans text-[15px] font-medium leading-none inline-flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${className}`}
+    >
+      <span>{`See all ${count} photographs`}</span>
+      <span aria-hidden="true" className="inline-block">
+        &rarr;
+      </span>
+    </Link>
+  );
+}
+
 function AboutHeadingRule() {
   const ref = useRef(null);
   const reducedMotion = useReducedMotion();
@@ -277,6 +291,7 @@ export default function Home({
                   letterSpacing: '-0.03em',
                   lineHeight: 1,
                   fontSize: 'clamp(2.6rem, 8.2vw, 7.75rem)',
+                  color: isDarkMode ? undefined : '#FFFFFF',
                   opacity: introActive || heroHiddenByMark ? 0 : 1,
                 }}
               >
@@ -582,15 +597,22 @@ export default function Home({
       <div data-theme="dark" className="w-full bg-transparent text-text">
         <PauseSection />
 
-        {/* 5. FIELD NOTES / PHOTOGRAPHY (navbar hidden while viewing) */}
-        <section
-          id="field-notes"
-          data-bg-zone="dark"
-          aria-label="Field notes"
-          className="max-w-[1140px] mx-auto px-6 pt-20 pb-28 md:pt-28 md:pb-40 border-b border-line scroll-mt-[72px] overflow-x-clip"
-        >
+        {/* Always-dark backdrop below the mountains so #field-notes text & CTA never sit on white while transitioning */}
+        <div className="relative w-full">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[#0A0D0C]" />
+
+          {/* 5. FIELD NOTES / PHOTOGRAPHY (navbar hidden while viewing) */}
+          <section
+            id="field-notes"
+            data-bg-zone="dark"
+            aria-label="Field notes"
+            className="max-w-[1140px] mx-auto px-6 pt-20 pb-28 md:pt-28 md:pb-40 border-b border-line scroll-mt-[72px] overflow-x-clip"
+          >
         <div data-ambient-zone="field-heading" className="relative z-10 mb-14 md:mb-20">
           <ChapterHeading from="04" to="05" label="field notes" />
+          <div className="mt-5">
+            <FieldNotesCta count={photos.length} />
+          </div>
         </div>
 
         <div className="relative z-10 flex flex-col gap-12 md:gap-20">
@@ -616,16 +638,11 @@ export default function Home({
         </div>
 
         {/* Link to all field notes */}
-        <div className="relative z-10 mt-14 md:mt-20 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
+        <div className="relative z-10 mt-14 md:mt-20 pt-8 border-t border-line flex flex-col items-center gap-5 text-center">
           <p className="font-mono text-xs text-muted">
             Observational records: systems, light, and animals in Nashik. Shot on phone.
           </p>
-          <Link
-            to="/photography"
-            className="min-h-[44px] inline-flex items-center font-mono text-xs uppercase tracking-wider text-text hover:text-accent border-b border-accent pb-0.5 transition-colors self-start sm:self-auto whitespace-nowrap shrink-0"
-          >
-            See all field notes &rarr;
-          </Link>
+          <FieldNotesCta count={photos.length} />
         </div>
       </section>
 
@@ -719,6 +736,7 @@ export default function Home({
           &copy; 2026 Guruvesh Bachhav
         </p>
       </footer>
+        </div>
       </div>
 
       {/* Lightbox for Home Teaser */}

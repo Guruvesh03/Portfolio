@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 
 function ScrollWord({ word, index, total, progress, yFrom = 18 }) {
@@ -47,16 +47,16 @@ function AnimatedWords({ text, progress, reducedMotion, yFrom = 18 }) {
 }
 
 // Original hand-painted Sahyadri / Western Ghats watercolor horizon with gentle scroll parallax
-function MountainHorizon({ progress, reducedMotion }) {
-  const imgY = useTransform(progress, [0, 1], [28, -10]);
-  const imgScale = useTransform(progress, [0, 1], [1.04, 1]);
+function MountainHorizon({ progress, reducedMotion, isPhone }) {
+  const imgY = useTransform(progress, [0, 1], isPhone ? [8, -4] : [28, -10]);
+  const imgScale = useTransform(progress, [0, 1], isPhone ? [1.02, 1] : [1.04, 1]);
   const fadeIn = useTransform(progress, [0, 0.35, 1], [0.65, 1, 1]);
 
   return (
     <motion.div
       aria-hidden="true"
       style={reducedMotion ? undefined : { opacity: fadeIn }}
-      className="pointer-events-none select-none relative w-full h-[280px] sm:h-[360px] md:h-[430px] lg:h-[480px] mt-auto overflow-hidden"
+      className="pointer-events-none select-none relative w-full h-[280px] sm:h-[360px] md:h-[430px] lg:h-[480px] -mt-7 sm:mt-auto overflow-hidden"
     >
       <motion.img
         src="/images/pause-mountains.webp"
@@ -75,7 +75,7 @@ function MountainHorizon({ progress, reducedMotion }) {
 
       {/* Seamless pure-white top fade melting straight into #pause-light */}
       <div
-        className="absolute inset-x-0 top-0 h-[30%]"
+        className="absolute inset-x-0 top-0 h-[20%] sm:h-[30%]"
         style={{
           background:
             'linear-gradient(to bottom, #FFFFFF 0%, rgba(255, 255, 255, 0.72) 38%, transparent 100%)',
@@ -98,6 +98,17 @@ export default function PauseSection() {
   const darkRef = useRef(null);
   const lightRef = useRef(null);
   const reducedMotion = useReducedMotion();
+  const [isPhone, setIsPhone] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsPhone(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const { scrollYProgress: darkProgress } = useScroll({
     target: darkRef,
@@ -167,9 +178,9 @@ export default function PauseSection() {
         data-theme="paper"
         data-bg-zone="paper"
         aria-label="Quote part two"
-        className="relative w-full min-h-[92svh] bg-transparent text-text flex flex-col justify-between pt-28 md:pt-36 overflow-x-clip"
+        className="relative w-full sm:min-h-[92svh] bg-transparent text-text flex flex-col justify-start sm:justify-between pt-20 sm:pt-28 md:pt-36 overflow-x-clip"
       >
-        <div className="relative z-10 flex flex-col items-center text-center max-w-[920px] mx-auto px-6 pb-8 md:pb-12">
+        <div className="relative z-10 flex flex-col items-center text-center max-w-[920px] mx-auto px-6 pb-0 sm:pb-8 md:pb-12">
           <h2
             className="flex flex-col items-center font-serif italic font-semibold text-[#111413] leading-[1.06] tracking-[-0.025em]"
             style={{
@@ -208,7 +219,7 @@ export default function PauseSection() {
         </div>
 
         {/* Full-bleed layered misty green mountain horizon with subtle scroll parallax */}
-        <MountainHorizon progress={horizonProgress} reducedMotion={reducedMotion} />
+        <MountainHorizon progress={horizonProgress} reducedMotion={reducedMotion} isPhone={isPhone} />
       </section>
     </div>
   );

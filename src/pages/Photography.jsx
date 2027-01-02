@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { photos } from '../data/photos';
+import BackToTopButton from '../components/BackToTopButton';
 import Lightbox from '../components/Lightbox';
 import MarkerHighlight from '../components/MarkerHighlight';
 import ScrollRevealGalleryItem from '../components/ScrollRevealGalleryItem';
@@ -14,7 +15,7 @@ export default function Photography() {
       <section
         id="field-notes-archive"
         aria-label="Field notes archive"
-        className="relative z-10 max-w-[1140px] mx-auto px-6 pt-20 md:pt-24 overflow-x-clip"
+        className="relative z-10 max-w-[1140px] mx-auto px-4 md:px-6 pt-20 md:pt-24 overflow-x-clip"
       >
         {/* Navigation Breadcrumb (min 44px tap target) */}
         <div className="mb-6">
@@ -48,7 +49,7 @@ export default function Photography() {
         </header>
 
         {/* Two-scroll gallery with alternating portraits, centred landscapes, and corner glows */}
-        <div className="flex flex-col gap-12 md:gap-20">
+        <div className="flex flex-col gap-0">
           {(() => {
             let portraitCount = 0;
             return photos.map((photo, index) => {
@@ -59,8 +60,8 @@ export default function Photography() {
                 ? 'left'
                 : 'right';
               const sizes = isLandscape
-                ? '(min-width: 768px) 60vw, 90vw'
-                : '(min-width: 768px) 440px, 90vw';
+                ? '(min-width: 768px) 70vw, 92vw'
+                : '(min-width: 768px) 440px, 92vw';
 
               return (
                 <ScrollRevealGalleryItem
@@ -77,6 +78,12 @@ export default function Photography() {
           })()}
         </div>
       </section>
+
+      {/* Floating Back to Top control (visible after first photo, hidden while lightbox is open) */}
+      <BackToTopButton
+        scopeSelector="#field-notes-archive"
+        lightboxOpen={lightboxIndex !== null}
+      />
 
       {/* Lightbox Modal */}
       <Lightbox

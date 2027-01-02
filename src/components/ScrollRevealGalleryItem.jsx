@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import EditableField from './EditableField';
 
 // Helper to animate a single measured visual line of story text during Scroll 1 (reversible)
@@ -138,19 +138,19 @@ function buildGlowBackground(glow) {
   ].join(', ');
 }
 
-// Two-scroll showcase (100% reversible, zero dead zones):
+// Two-scroll showcase (100% reversible, direct scroll-linked zero lag):
 //   - Portraits (>= 768px): alternating left/right photo beside vertically centred left-aligned info (48-64px gap)
-//   - Landscapes (>= 768px): large centred (~60vw, ~10% from top, max 62svh), info centred underneath at same width
-//   - Phones (< 768px): ~5% side space, photo on top, info underneath
+//   - Landscapes (>= 768px): large centred (~70vw, up to 68svh), compact 3-col info (Story | Light | Look closer)
+//   - Phones (< 768px): ~4% side space, photo on top, info underneath
 //   - Scroll 1 ('start 90%' -> 'start start'): photo + 4-corner glow + hairline + place/year + story lines + details
-//   - Scroll 2 ('start start' -> 'end end'): centred zoom (1.06 phone / 1.10 desktop) + title (0 -> 0.65), short hold
+//   - Scroll 2 ('start start' -> 'end end'): centred zoom (1.06 phone / 1.10 desktop) + title (0 -> 0.80), short hold
 function ScrollRevealGalleryItem({
   photo,
   index,
   portraitSide = 'left',
   onSelect,
   priority = false,
-  sizes = '(min-width: 768px) 60vw, 90vw',
+  sizes = '(min-width: 768px) 70vw, 92vw',
 }) {
   const itemRef = useRef(null);
   const imgRef = useRef(null);
@@ -270,16 +270,19 @@ function ScrollRevealGalleryItem({
   const glowBackground = buildGlowBackground(photo.glow);
 
   // Responsive frame sizing:
-  // - Phone (< 768px): ~90% viewport width (~5% each side), height capped so full text fits on 360x740
-  // - Desktop portrait (>= 768px): fits beside left-aligned text at up to 74svh (never upscales past sharp size)
-  // - Desktop landscape (>= 768px): centred ~60vw, capped at min(62svh, 100svh - 320px) so photo + title + text always fit
+  // - Phone (< 768px): landscape nearly full width (~4% side space); portrait fits cleanly on 360x740
+  // - Desktop portrait (>= 768px): stays beside left-aligned text at up to 72svh
+  // - Desktop landscape (>= 768px): target 70vw, up to 68svh high (1366x768 -> ~63vw for 05, ~51vw for 06)
   const frameWidthCss = isMobile
     ? isLandscape
-      ? `min(90vw, ${halfNativeW}px, calc(36svh * ${aspect.toFixed(4)}))`
-      : `min(90vw, 340px, ${halfNativeW}px, calc(37svh * ${aspect.toFixed(4)}))`
+      ? `min(92vw, ${halfNativeW}px, calc(42svh * ${aspect.toFixed(4)}))`
+      : `min(92vw, 340px, ${halfNativeW}px, calc(37svh * ${aspect.toFixed(4)}))`
     : isLandscape
-    ? `min(60vw, 100%, ${halfNativeW}px, calc(min(62svh, calc(100svh - 385px)) * ${aspect.toFixed(4)}))`
+    ? `min(70vw, 100%, ${halfNativeW}px, calc(68svh * ${aspect.toFixed(4)}))`
     : `min(42vw, 440px, ${halfNativeW}px, calc(72svh * ${aspect.toFixed(4)}))`;
+
+  // Give landscape info rows the full 70vw band on desktop so 4:3 frames (e.g. Gondeshwar Temple) don't wrap into tall columns
+  const landscapeInfoWidthCss = isMobile ? frameWidthCss : 'min(70vw, 100%, 960px)';
 
   // Accurate srcSet descriptors
   const gridW = photo.gridWidth || photo.width;
@@ -293,27 +296,17 @@ function ScrollRevealGalleryItem({
   const srcSet = srcSetParts.length > 0 ? srcSetParts.join(', ') : undefined;
   const defaultSrc = srcSetParts.length > 1 ? photo.grid || photo.src : photo.src || photo.grid;
 
-  const springConfig = {
-    stiffness: 300,
-    damping: 28,
-    mass: 0.45,
-    restDelta: 0.001,
-    restSpeed: 0.01,
-  };
-
-  // Scroll 1: Reveal photo + glow + typography ('start 90%' -> 'start start')
-  const { scrollYProgress: revealRaw } = useScroll({
+  // Scroll 1: Reveal photo + glow + typography ('start 90%' -> 'start start') — direct, zero lag
+  const { scrollYProgress: revealProgress } = useScroll({
     target: itemRef,
     offset: ['start 90%', 'start start'],
   });
-  const revealProgress = useSpring(revealRaw, springConfig);
 
-  // Scroll 2: Pinned zoom + title together, finishing at 65% with short hold ('start start' -> 'end end')
-  const { scrollYProgress: pinRaw } = useScroll({
+  // Scroll 2: Pinned zoom + title together, finishing at 80% with short hold ('start start' -> 'end end') — direct, zero lag
+  const { scrollYProgress: pinProgress } = useScroll({
     target: itemRef,
     offset: ['start start', 'end end'],
   });
-  const pinProgress = useSpring(pinRaw, springConfig);
 
   // Promote GPU layers ONLY while this item is actively animating (mutates DOM refs, zero re-renders)
   const applyWillChange = (active) => {
@@ -399,16 +392,16 @@ function ScrollRevealGalleryItem({
   const detailsOpacity = useTransform(revealProgress, [0.76, 1], [0, 1]);
   const detailsY = useTransform(revealProgress, [0.76, 1], [10, 0]);
 
-  // Scroll 2 transforms — zoom & title together (done at 65%, short hold to 100%)
+  // Scroll 2 transforms — zoom & title start immediately on pin, finish at 80%, short hold to 100%
   const zoomScale = useTransform(
     pinProgress,
-    [0, 0.65, 1],
+    [0, 0.8, 1],
     isMobile ? [1, 1.06, 1.06] : [1, 1.1, 1.1]
   );
-  const scrimOpacity = useTransform(pinProgress, [0, 0.65, 1], [0, 1, 1]);
-  const titleOpacity = useTransform(pinProgress, [0, 0.55, 1], [0, 1, 1]);
-  const titleY = useTransform(pinProgress, [0, 0.65, 1], [18, 0, 0]);
-  const titleScale = useTransform(pinProgress, [0, 0.65, 1], [0.97, 1, 1]);
+  const scrimOpacity = useTransform(pinProgress, [0, 0.8, 1], [0, 1, 1]);
+  const titleOpacity = useTransform(pinProgress, [0, 0.65, 1], [0, 1, 1]);
+  const titleY = useTransform(pinProgress, [0, 0.8, 1], [18, 0, 0]);
+  const titleScale = useTransform(pinProgress, [0, 0.8, 1], [0.97, 1, 1]);
 
   const placeAndYear = [photo.caption, photo.year].filter(Boolean).join(' · ');
   const openLightbox = () => onSelect(index);
@@ -453,7 +446,7 @@ function ScrollRevealGalleryItem({
   };
 
   // Layout container classes:
-  // - Landscape: column, centred, near top (~6-10% on taller screens, slightly tighter on 768px so all text fits)
+  // - Landscape: column, centred, below nav with compact 3-col info below (Story | Light | Look closer)
   // - Portrait: column on phone, alternating row (gap 48-64px, vertically centred) on md+
   const stageClass = isLandscape
     ? 'sticky top-0 h-[100svh] flex flex-col items-center justify-center md:justify-start pt-4 pb-3 md:pt-[4svh] md:pb-3'
@@ -466,15 +459,15 @@ function ScrollRevealGalleryItem({
       } md:items-center md:justify-center gap-0 md:gap-12 lg:gap-16`;
 
   const infoBoxClass = isLandscape
-    ? 'w-full mx-auto mt-5 md:mt-5 flex flex-col gap-2 text-center'
+    ? 'w-full mx-auto mt-4 md:mt-4 flex flex-col gap-1.5 text-center md:text-left'
     : 'w-full max-w-[56ch] mx-auto md:mx-0 md:flex-1 md:min-w-0 mt-6 md:mt-0 flex flex-col gap-2 text-center md:text-left';
 
   const storyClass = isLandscape
-    ? 'font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] w-full max-w-[56ch] mx-auto'
+    ? 'font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] w-full max-w-[56ch] mx-auto md:mx-0'
     : 'font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] w-full max-w-[56ch]';
 
   const detailsClass = isLandscape
-    ? 'grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-2 mt-0.5 border-t border-line text-left'
+    ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-x-6 gap-y-2 pt-2 md:pt-0 mt-0.5 md:mt-0 border-t md:border-t-0 md:border-l border-line md:pl-4 text-left'
     : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-2 pt-2 mt-0.5 border-t border-line text-left';
 
   if (reducedMotion) {
@@ -537,7 +530,7 @@ function ScrollRevealGalleryItem({
 
           <div
             className={infoBoxClass}
-            style={isLandscape ? { maxWidth: frameWidthCss } : undefined}
+            style={isLandscape ? { maxWidth: landscapeInfoWidthCss } : undefined}
           >
             <div className="w-full h-[1px] bg-line" aria-hidden="true" />
             {placeAndYear && (
@@ -546,11 +539,15 @@ function ScrollRevealGalleryItem({
                 <EditableField value={placeAndYear} />
               </p>
             )}
-            {photo.story && <p className={storyClass}>{photo.story}</p>}
-            {(photo.light || photo.lookCloser) && (
-              <div className={detailsClass}>
+            {isLandscape ? (
+              <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.4fr)_minmax(0,0.6fr)] gap-x-5 gap-y-2 items-start pt-0.5">
+                {photo.story && (
+                  <div className="min-w-0">
+                    <p className={storyClass}>{photo.story}</p>
+                  </div>
+                )}
                 {photo.light && (
-                  <div>
+                  <div className="min-w-0 pt-2 md:pt-0 border-t md:border-t-0 md:border-l border-line md:pl-4 text-left">
                     <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
                       Light
                     </span>
@@ -560,7 +557,7 @@ function ScrollRevealGalleryItem({
                   </div>
                 )}
                 {photo.lookCloser && (
-                  <div>
+                  <div className="min-w-0 pt-2 md:pt-0 border-t md:border-t-0 md:border-l border-line md:pl-4 text-left">
                     <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
                       Look closer
                     </span>
@@ -570,6 +567,34 @@ function ScrollRevealGalleryItem({
                   </div>
                 )}
               </div>
+            ) : (
+              <>
+                {photo.story && <p className={storyClass}>{photo.story}</p>}
+                {(photo.light || photo.lookCloser) && (
+                  <div className={detailsClass}>
+                    {photo.light && (
+                      <div>
+                        <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                          Light
+                        </span>
+                        <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                          {photo.light}
+                        </p>
+                      </div>
+                    )}
+                    {photo.lookCloser && (
+                      <div>
+                        <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                          Look closer
+                        </span>
+                        <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                          {photo.lookCloser}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -580,7 +605,7 @@ function ScrollRevealGalleryItem({
   return (
     <article
       ref={itemRef}
-      className="relative w-full h-[155svh] md:h-[165svh]"
+      className="relative w-full h-[130svh] md:h-[135svh]"
     >
       <div className={stageClass}>
         <div className={rowClass}>
@@ -693,7 +718,7 @@ function ScrollRevealGalleryItem({
           {/* Photo record: hairline -> masked place/year -> line-by-line story -> Light & Look closer */}
           <div
             className={infoBoxClass}
-            style={isLandscape ? { maxWidth: frameWidthCss } : undefined}
+            style={isLandscape ? { maxWidth: landscapeInfoWidthCss } : undefined}
           >
             <div aria-hidden="true" className="w-full h-[1px] overflow-hidden">
               <motion.span
@@ -716,41 +741,85 @@ function ScrollRevealGalleryItem({
               </div>
             )}
 
-            {photo.story && (
-              <StoryLines
-                text={photo.story}
-                progress={revealProgress}
-                className={storyClass}
-              />
-            )}
+            {isLandscape ? (
+              <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-x-5 gap-y-2 items-start pt-0.5">
+                {photo.story && (
+                  <div className="min-w-0">
+                    <StoryLines
+                      text={photo.story}
+                      progress={revealProgress}
+                      className={storyClass}
+                    />
+                  </div>
+                )}
+                {(photo.light || photo.lookCloser) && (
+                  <motion.div
+                    ref={detailsRef}
+                    style={{ opacity: detailsOpacity, y: detailsY }}
+                    className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-x-4 gap-y-2 pt-2 md:pt-0 border-t md:border-t-0 md:border-l border-line md:pl-4 text-left"
+                  >
+                    {photo.light && (
+                      <div>
+                        <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                          Light
+                        </span>
+                        <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                          {photo.light}
+                        </p>
+                      </div>
+                    )}
+                    {photo.lookCloser && (
+                      <div>
+                        <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                          Look closer
+                        </span>
+                        <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                          {photo.lookCloser}
+                        </p>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </div>
+            ) : (
+              <>
+                {photo.story && (
+                  <StoryLines
+                    text={photo.story}
+                    progress={revealProgress}
+                    className={storyClass}
+                  />
+                )}
 
-            {(photo.light || photo.lookCloser) && (
-              <motion.div
-                ref={detailsRef}
-                style={{ opacity: detailsOpacity, y: detailsY }}
-                className={detailsClass}
-              >
-                {photo.light && (
-                  <div>
-                    <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
-                      Light
-                    </span>
-                    <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
-                      {photo.light}
-                    </p>
-                  </div>
+                {(photo.light || photo.lookCloser) && (
+                  <motion.div
+                    ref={detailsRef}
+                    style={{ opacity: detailsOpacity, y: detailsY }}
+                    className={detailsClass}
+                  >
+                    {photo.light && (
+                      <div>
+                        <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                          Light
+                        </span>
+                        <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                          {photo.light}
+                        </p>
+                      </div>
+                    )}
+                    {photo.lookCloser && (
+                      <div>
+                        <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                          Look closer
+                        </span>
+                        <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                          {photo.lookCloser}
+                        </p>
+                      </div>
+                    )}
+                  </motion.div>
                 )}
-                {photo.lookCloser && (
-                  <div>
-                    <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
-                      Look closer
-                    </span>
-                    <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
-                      {photo.lookCloser}
-                    </p>
-                  </div>
-                )}
-              </motion.div>
+              </>
             )}
           </div>
         </div>

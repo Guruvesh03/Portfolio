@@ -6,6 +6,7 @@ import { heroImage, portraitPrintImage, portraitCutoutImage, photos } from '../d
 import { useTheme } from '../context/ThemeContext';
 import AboutInkParagraph from '../components/AboutInkParagraph';
 import AboutPortraitFrame from '../components/AboutPortraitFrame';
+import BackToTopButton from '../components/BackToTopButton';
 import ChapterHeading from '../components/ChapterHeading';
 import CopyEmailControl from '../components/CopyEmailControl';
 import Greeting from '../components/Greeting';
@@ -654,7 +655,7 @@ export default function Home({
             id="field-notes"
             data-bg-zone="dark"
             aria-label="Field notes"
-            className="max-w-[1140px] mx-auto px-6 pt-20 pb-28 md:pt-28 md:pb-40 border-b border-line scroll-mt-[72px] overflow-x-clip"
+            className="max-w-[1140px] mx-auto px-4 md:px-6 pt-20 pb-28 md:pt-28 md:pb-40 border-b border-line scroll-mt-[72px] overflow-x-clip"
           >
         <div data-ambient-zone="field-heading" className="relative z-10 mb-14 md:mb-20">
           <ChapterHeading from="04" to="05" label="field notes" />
@@ -663,7 +664,7 @@ export default function Home({
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-col gap-12 md:gap-20">
+        <div className="relative z-10 flex flex-col gap-0">
           {(() => {
             let portraitCount = 0;
             return HOME_PHOTO_INDICES.map((photoIndex) => {
@@ -676,8 +677,8 @@ export default function Home({
                 ? 'left'
                 : 'right';
               const sizes = isLandscape
-                ? '(min-width: 768px) 60vw, 90vw'
-                : '(min-width: 768px) 440px, 90vw';
+                ? '(min-width: 768px) 70vw, 92vw'
+                : '(min-width: 768px) 440px, 92vw';
 
               return (
                 <ScrollRevealGalleryItem
@@ -695,7 +696,10 @@ export default function Home({
         </div>
 
         {/* Link to all field notes */}
-        <div className="relative z-10 mt-14 md:mt-20 pt-8 border-t border-line flex flex-col items-center gap-5 text-center">
+        <div
+          data-field-cta
+          className="relative z-10 mt-14 md:mt-20 pt-8 border-t border-line flex flex-col items-center gap-5 text-center"
+        >
           <p className="font-mono text-xs text-muted">
             Observational records: systems, light, and animals in Nashik. Shot on phone.
           </p>
@@ -795,6 +799,13 @@ export default function Home({
       </footer>
         </div>
       </div>
+
+      {/* Floating Back to Top control (visible inside #field-notes after first photo) */}
+      <BackToTopButton
+        scopeSelector="#field-notes"
+        hideNearSelector="[data-field-cta]"
+        lightboxOpen={lightboxIndex !== null}
+      />
 
       {/* Lightbox for Home Teaser */}
       <Lightbox

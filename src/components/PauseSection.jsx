@@ -82,12 +82,13 @@ function MountainHorizon({ progress, reducedMotion, isPhone }) {
         }}
       />
 
-      {/* Soft bottom fade easing into the dark night canvas below */}
+      {/* Eased deep-green bottom fade melting seamlessly into #field-notes */}
       <div
-        className="absolute inset-x-0 bottom-0 h-[16%]"
+        data-theme="dark"
+        className="absolute inset-x-0 bottom-0 h-[38%] sm:h-[45%]"
         style={{
           background:
-            'linear-gradient(to bottom, transparent 0%, rgba(10, 13, 12, 0.32) 100%)',
+            'linear-gradient(to bottom, rgba(15, 29, 21, 0) 0%, rgba(15, 29, 21, 0.08) 20%, rgba(14, 25, 19, 0.25) 40%, rgba(12, 20, 16, 0.55) 62%, rgba(11, 16, 13, 0.85) 82%, var(--bg) 100%)',
         }}
       />
     </motion.div>

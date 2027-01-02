@@ -35,13 +35,13 @@ const STACK_ROWS = [
   { key: 'tools', label: 'Tools:', content: <span className="text-text">Git, GitHub, Postman</span> },
 ];
 
-function FieldNotesCta({ count, className = '' }) {
+function FieldNotesCta({ className = '' }) {
   return (
     <Link
       to="/photography"
-      className={`min-h-[48px] w-full max-w-[320px] sm:w-auto sm:max-w-none px-6 py-3 rounded-full border-[1.5px] border-accent bg-accent/10 text-text hover:bg-accent hover:text-bg active:scale-[0.99] transition-[color,background-color,border-color,transform] duration-200 font-sans text-[15px] font-medium leading-none inline-flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${className}`}
+      className={`min-h-[48px] px-5 sm:px-6 py-3 rounded-full border-[1.5px] border-accent bg-accent/10 text-text hover:bg-accent hover:text-bg active:scale-[0.99] transition-[color,background-color,border-color,transform] duration-200 font-sans text-[14.5px] sm:text-[15px] font-medium leading-none inline-flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${className}`}
     >
-      <span>{`See all ${count} photographs`}</span>
+      <span>Care to see what I saw?</span>
       <span aria-hidden="true" className="inline-block">
         &rarr;
       </span>
@@ -92,9 +92,19 @@ export default function Home({
   );
   const heroSectionRef = useRef(null);
   const reducedMotion = useReducedMotion();
-  const { mode } = useTheme();
+  const { mode, supportsVT } = useTheme();
   const isDarkMode = mode === 'dark';
   const activePortrait = isDarkMode ? portraitCutoutImage : portraitPrintImage;
+
+  // Preload both portraits so View Transitions capture the new portrait immediately with zero blank frame
+  React.useEffect(() => {
+    [portraitPrintImage.src, portraitCutoutImage.src].forEach((src) => {
+      if (!src) return;
+      const img = new Image();
+      img.src = src;
+      if (typeof img.decode === 'function') img.decode().catch(() => {});
+    });
+  }, []);
 
   // Scroll-driven full-viewport canvas theme melt (#0A0D0C <-> #FFFFFF)
   React.useEffect(() => {
@@ -472,16 +482,9 @@ export default function Home({
               <div className="w-full max-w-[340px] lg:max-w-[360px] md:sticky md:top-24">
                 <AboutPortraitFrame>
                   <figure className="w-full">
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div
+                    {supportsVT || reducedMotion ? (
+                      <div
                         key={mode}
-                        initial={reducedMotion ? false : { opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={reducedMotion ? undefined : { opacity: 0 }}
-                        transition={{
-                          duration: reducedMotion ? 0 : 0.4,
-                          ease: [0.2, 0.7, 0.2, 1],
-                        }}
                         data-cursor="target"
                         className={
                           isDarkMode
@@ -510,8 +513,49 @@ export default function Home({
                             </span>
                           </div>
                         )}
-                      </motion.div>
-                    </AnimatePresence>
+                      </div>
+                    ) : (
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={mode}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{
+                            duration: 0.4,
+                            ease: [0.2, 0.7, 0.2, 1],
+                          }}
+                          data-cursor="target"
+                          className={
+                            isDarkMode
+                              ? 'portrait-cutout-wrapper focus-within:ring-1 focus-within:ring-accent'
+                              : 'portrait-wrapper focus-within:ring-1 focus-within:ring-accent'
+                          }
+                        >
+                          {!portraitImgFailed ? (
+                            <img
+                              src={activePortrait.src}
+                              alt={
+                                isDarkMode
+                                  ? 'Guruvesh Bachhav portrait'
+                                  : 'Guruvesh Bachhav smiling outdoors with green hills behind him'
+                              }
+                              width={activePortrait.width}
+                              height={activePortrait.height}
+                              decoding="sync"
+                              onError={() => setPortraitImgFailed(true)}
+                              className={isDarkMode ? 'portrait-cutout-img' : 'portrait-img'}
+                            />
+                          ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
+                              <span className="font-mono text-xs text-muted tracking-widest uppercase">
+                                portrait
+                              </span>
+                            </div>
+                          )}
+                        </motion.div>
+                      </AnimatePresence>
+                    )}
                     {activePortrait.caption && (
                       <figcaption className="mt-3 font-mono text-xs text-muted text-center md:text-left">
                         {activePortrait.caption}
@@ -599,7 +643,11 @@ export default function Home({
 
         {/* Always-dark backdrop below the mountains so #field-notes text & CTA never sit on white while transitioning */}
         <div className="relative w-full">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[#0A0D0C]" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0"
+            style={{ backgroundColor: 'var(--bg)' }}
+          />
 
           {/* 5. FIELD NOTES / PHOTOGRAPHY (navbar hidden while viewing) */}
           <section
@@ -610,8 +658,8 @@ export default function Home({
           >
         <div data-ambient-zone="field-heading" className="relative z-10 mb-14 md:mb-20">
           <ChapterHeading from="04" to="05" label="field notes" />
-          <div className="mt-5">
-            <FieldNotesCta count={photos.length} />
+          <div className="mt-6 flex justify-center">
+            <FieldNotesCta />
           </div>
         </div>
 
@@ -642,7 +690,7 @@ export default function Home({
           <p className="font-mono text-xs text-muted">
             Observational records: systems, light, and animals in Nashik. Shot on phone.
           </p>
-          <FieldNotesCta count={photos.length} />
+          <FieldNotesCta />
         </div>
       </section>
 

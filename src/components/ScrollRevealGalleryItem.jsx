@@ -2,13 +2,134 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import EditableField from './EditableField';
 
-// 3-beat upright scroll-driven showcase (100% reversible — photos re-hide cleanly):
-//   Beat 1 (0.00 → 0.18): Upright photo reveals cleanly
-//     - Phones (< 768px): transform + opacity ONLY (zero clip-path repaints)
-//     - Desktop (>= 768px): clip-path aperture + opacity
-//   Beat 2 (0.18 → 0.34): Full unobstructed photo hold (scale stays 1.0, zero text on image)
-//   Beat 3 (0.34 → 0.74): Gentle centered zoom-IN (max 1.06 phones / 1.10 desktop) + bottom-right title
-//   Exit   (0.84 → 1.00): Graceful fade & close; scrolling back up reverses the entire sequence
+// Helper to animate a single measured visual line of story text during Scroll 1 (reversible)
+function StoryLine({ line, isLast, index, total, progress }) {
+  // Stagger evenly inside [0.46, 0.88] (~0.06 step ≈ 0.08s feel while scrolling, no typewriter!)
+  const startBase = 0.46;
+  const maxEnd = 0.92;
+  const span = 0.20;
+  const step = total > 1 ? Math.min(0.06, (maxEnd - startBase - span) / (total - 1)) : 0;
+  const start = startBase + index * step;
+  const end = Math.min(1, start + span);
+
+  const y = useTransform(progress, [start, end], [12, 0]);
+  const opacity = useTransform(progress, [start, end], [0, 1]);
+
+  return (
+    <motion.span style={{ y, opacity }} className="block">
+      {line}
+      {isLast ? null : ' '}
+    </motion.span>
+  );
+}
+
+// Measures real wrapped visual lines from the paragraph container (re-measured only on resize, never on scroll)
+function StoryLines({ text, progress, className }) {
+  const measureRef = useRef(null);
+  const lastWidthRef = useRef(0);
+  const [lines, setLines] = useState(null);
+
+  useEffect(() => {
+    const el = measureRef.current;
+    if (!el || !text) return;
+
+    const computeLines = (force = false) => {
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length === 0) return;
+
+      const styles = window.getComputedStyle(el);
+      const parentW = el.parentElement ? el.parentElement.clientWidth : el.clientWidth;
+      const maxW = parseFloat(styles.maxWidth);
+      const targetW = Number.isFinite(maxW) && maxW > 0 ? Math.min(parentW, maxW) : parentW;
+      if (targetW <= 0) return;
+      if (!force && Math.abs(targetW - lastWidthRef.current) < 1) return;
+      lastWidthRef.current = targetW;
+
+      // Measure visual line breaks using a detached hidden twin matching exact typography & target max width
+      const probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.position = 'fixed';
+      probe.style.top = '-9999px';
+      probe.style.left = '-9999px';
+      probe.style.boxSizing = 'border-box';
+      probe.style.visibility = 'hidden';
+      probe.style.pointerEvents = 'none';
+      probe.style.width = `${targetW}px`;
+      probe.style.fontFamily = styles.fontFamily;
+      probe.style.fontSize = styles.fontSize;
+      probe.style.fontWeight = styles.fontWeight;
+      probe.style.lineHeight = styles.lineHeight;
+      probe.style.letterSpacing = styles.letterSpacing;
+      probe.style.textAlign = styles.textAlign;
+
+      const spans = words.map((word, idx) => {
+        const s = document.createElement('span');
+        s.textContent = idx < words.length - 1 ? `${word} ` : word;
+        probe.appendChild(s);
+        return s;
+      });
+
+      document.body.appendChild(probe);
+
+      const grouped = [];
+      let currentTop = null;
+      let currentWords = [];
+
+      for (let i = 0; i < spans.length; i++) {
+        const top = Math.round(spans[i].getBoundingClientRect().top);
+        if (currentTop === null || Math.abs(top - currentTop) <= 4) {
+          currentTop = currentTop ?? top;
+          currentWords.push(words[i]);
+        } else {
+          grouped.push(currentWords.join(' '));
+          currentTop = top;
+          currentWords = [words[i]];
+        }
+      }
+      if (currentWords.length > 0) grouped.push(currentWords.join(' '));
+
+      document.body.removeChild(probe);
+
+      setLines((prev) => {
+        if (prev && prev.length === grouped.length && prev.every((l, i) => l === grouped[i])) {
+          return prev;
+        }
+        return grouped;
+      });
+    };
+
+    computeLines(true);
+    if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+      document.fonts.ready.then(() => computeLines(true));
+    }
+
+    const observeTarget = el.parentElement || el;
+    const ro = new ResizeObserver(() => computeLines(false));
+    ro.observe(observeTarget);
+    return () => ro.disconnect();
+  }, [text]);
+
+  return (
+    <p ref={measureRef} className={className}>
+      {lines && lines.length > 0
+        ? lines.map((line, i) => (
+            <StoryLine
+              key={`${i}-${line.slice(0, 12)}`}
+              line={line}
+              isLast={i === lines.length - 1}
+              index={i}
+              total={lines.length}
+              progress={progress}
+            />
+          ))
+        : text}
+    </p>
+  );
+}
+
+// Two-scroll upright showcase (100% reversible, zero dead zones):
+//   Scroll 1 ('start 90%' → 'start start'): Photo + hairline + place/year + story lines + Light/Look closer reveal
+//   Scroll 2 ('start start' → 'end end'): Centered zoom (max 1.06 phone / 1.10 desktop) + title together (0→0.65), short hold (0.65→1.00)
 function ScrollRevealGalleryItem({
   photo,
   index,
@@ -22,7 +143,9 @@ function ScrollRevealGalleryItem({
   const clipMotionRef = useRef(null);
   const scrimMotionRef = useRef(null);
   const titleMotionRef = useRef(null);
-  const metaMotionRef = useRef(null);
+  const hairlineRef = useRef(null);
+  const placeRef = useRef(null);
+  const detailsRef = useRef(null);
   const willChangeActiveRef = useRef(false);
   const willChangeIdleTimerRef = useRef(null);
 
@@ -79,9 +202,12 @@ function ScrollRevealGalleryItem({
           }
         }
       } else if (typeof imgEl.decode === 'function') {
-        imgEl.decode().then(() => {
-          if (!cancelled) setIsLoaded(true);
-        }).catch(() => {});
+        imgEl
+          .decode()
+          .then(() => {
+            if (!cancelled) setIsLoaded(true);
+          })
+          .catch(() => {});
       }
     };
 
@@ -112,7 +238,10 @@ function ScrollRevealGalleryItem({
   const handleImgLoad = () => {
     const imgEl = imgRef.current;
     if (imgEl && typeof imgEl.decode === 'function') {
-      imgEl.decode().then(() => setIsLoaded(true)).catch(() => setIsLoaded(true));
+      imgEl
+        .decode()
+        .then(() => setIsLoaded(true))
+        .catch(() => setIsLoaded(true));
     } else {
       setIsLoaded(true);
     }
@@ -123,10 +252,14 @@ function ScrollRevealGalleryItem({
   const aspectRatioCss = photo.width && photo.height ? `${photo.width} / ${photo.height}` : '4 / 3';
   const halfNativeW = photo.width ? Math.floor(photo.width / 2) : 1152;
 
-  // Generous frame sizing while fitting cleanly inside sticky 100svh + quiet nav + straddling title + metadata
-  const frameMaxW = isLandscape
-    ? `min(100%, 840px, ${halfNativeW}px, calc(56svh * ${aspect.toFixed(4)}))`
-    : `min(100%, 500px, ${halfNativeW}px, calc(60svh * ${aspect.toFixed(4)}))`;
+  // Sized so full photo + title + enlarged story + Light + Look closer fit inside 360x740 and 1366x768 without cropping text
+  const frameMaxW = isMobile
+    ? isLandscape
+      ? `min(100%, ${halfNativeW}px, calc(34svh * ${aspect.toFixed(4)}))`
+      : `min(100%, 340px, ${halfNativeW}px, calc(37svh * ${aspect.toFixed(4)}))`
+    : isLandscape
+    ? `min(100%, 760px, ${halfNativeW}px, calc(46svh * ${aspect.toFixed(4)}))`
+    : `min(100%, 440px, ${halfNativeW}px, calc(47svh * ${aspect.toFixed(4)}))`;
 
   // Accurate srcSet descriptors
   const gridW = photo.gridWidth || photo.width;
@@ -140,19 +273,27 @@ function ScrollRevealGalleryItem({
   const srcSet = srcSetParts.length > 0 ? srcSetParts.join(', ') : undefined;
   const defaultSrc = srcSetParts.length > 1 ? photo.grid || photo.src : photo.src || photo.grid;
 
-  const { scrollYProgress } = useScroll({
-    target: itemRef,
-    offset: ['start 86%', 'end 14%'],
-  });
-
-  // Responsive near-critical spring (ζ ≈ 1.20): tracks finger directly with zero lag or wobble
-  const smoothProgress = useSpring(scrollYProgress, {
+  const springConfig = {
     stiffness: 300,
     damping: 28,
     mass: 0.45,
     restDelta: 0.001,
     restSpeed: 0.01,
+  };
+
+  // Scroll 1: Reveal photo + typography ('start 90%' -> 'start start')
+  const { scrollYProgress: revealRaw } = useScroll({
+    target: itemRef,
+    offset: ['start 90%', 'start start'],
   });
+  const revealProgress = useSpring(revealRaw, springConfig);
+
+  // Scroll 2: Pinned zoom + title together, finishing at 65% with short hold ('start start' -> 'end end')
+  const { scrollYProgress: pinRaw } = useScroll({
+    target: itemRef,
+    offset: ['start start', 'end end'],
+  });
+  const pinProgress = useSpring(pinRaw, springConfig);
 
   // Promote GPU layers ONLY while this item is actively animating (mutates DOM refs, zero re-renders)
   const applyWillChange = (active) => {
@@ -178,19 +319,27 @@ function ScrollRevealGalleryItem({
     if (titleMotionRef.current) {
       titleMotionRef.current.style.willChange = active ? 'transform, opacity' : '';
     }
-    if (metaMotionRef.current) {
-      metaMotionRef.current.style.willChange = active ? 'transform, opacity' : '';
+    if (hairlineRef.current) {
+      hairlineRef.current.style.willChange = active ? 'transform' : '';
+    }
+    if (placeRef.current) {
+      placeRef.current.style.willChange = active ? 'transform, opacity' : '';
+    }
+    if (detailsRef.current) {
+      detailsRef.current.style.willChange = active ? 'transform, opacity' : '';
     }
   };
 
-  useMotionValueEvent(smoothProgress, 'change', (latest) => {
+  const nudgeWillChange = () => {
     if (reducedMotion) return;
-    const inActiveRange = latest > 0.002 && latest < 0.998;
+    const r = revealProgress.get();
+    const p = pinProgress.get();
+    const active = (r > 0.002 && r < 0.998) || (p > 0.002 && p < 0.998);
     if (willChangeIdleTimerRef.current !== null) {
       clearTimeout(willChangeIdleTimerRef.current);
       willChangeIdleTimerRef.current = null;
     }
-    if (inActiveRange) {
+    if (active) {
       applyWillChange(true);
       willChangeIdleTimerRef.current = setTimeout(() => {
         willChangeIdleTimerRef.current = null;
@@ -199,7 +348,10 @@ function ScrollRevealGalleryItem({
     } else {
       applyWillChange(false);
     }
-  });
+  };
+
+  useMotionValueEvent(revealProgress, 'change', nudgeWillChange);
+  useMotionValueEvent(pinProgress, 'change', nudgeWillChange);
 
   useEffect(() => {
     return () => {
@@ -210,43 +362,33 @@ function ScrollRevealGalleryItem({
     };
   }, []);
 
-  // Desktop-only clip-path aperture reveal & re-hide (phones use transform + opacity only)
+  // Scroll 1 transforms — photo frame
+  const frameOpacity = useTransform(revealProgress, [0, 0.55], [0, 1]);
+  const mobileFrameScale = useTransform(revealProgress, [0, 0.62], [0.95, 1]);
+  const mobileFrameY = useTransform(revealProgress, [0, 0.62], [18, 0]);
   const clipPath = useTransform(
-    smoothProgress,
-    [0, 0.18, 0.84, 1],
-    [
-      'inset(10% 8% 10% 8% round 6px)',
-      'inset(0% 0% 0% 0% round 6px)',
-      'inset(0% 0% 0% 0% round 6px)',
-      'inset(10% 8% 10% 8% round 6px)',
-    ]
+    revealProgress,
+    [0, 0.62],
+    ['inset(8% 6% 8% 6% round 6px)', 'inset(0% 0% 0% 0% round 6px)']
   );
 
-  // Mobile-only gentle transform reveal & exit (GPU-only compositor properties)
-  const mobileFrameScale = useTransform(smoothProgress, [0, 0.18, 0.84, 1], [0.94, 1, 1, 0.95]);
-  const mobileFrameY = useTransform(smoothProgress, [0, 0.18, 0.84, 1], [20, 0, 0, -14]);
+  // Scroll 1 transforms — hairline -> masked place/year -> Light & Look closer
+  const hairlineScaleX = useTransform(revealProgress, [0.32, 0.62], [0, 1]);
+  const placeY = useTransform(revealProgress, [0.4, 0.68], ['105%', '0%']);
+  const placeOpacity = useTransform(revealProgress, [0.4, 0.62], [0, 1]);
+  const detailsOpacity = useTransform(revealProgress, [0.76, 1], [0, 1]);
+  const detailsY = useTransform(revealProgress, [0.76, 1], [10, 0]);
 
-  const frameOpacity = useTransform(smoothProgress, [0, 0.16, 0.84, 1], [0, 1, 1, 0]);
-
-  // Beat 1–2: STRICTLY 1.0 (user sees full uncropped photo first)
-  // Beat 3 (0.34 → 0.74): subtle centered zoom-IN (max 1.06 phones / 1.10 desktop, zero edge bias)
+  // Scroll 2 transforms — zoom & title together (done at 65%, short hold to 100%)
   const zoomScale = useTransform(
-    smoothProgress,
-    [0, 0.34, 0.74, 1],
-    isMobile ? [1, 1, 1.06, 1.06] : [1, 1, 1.1, 1.1]
+    pinProgress,
+    [0, 0.65, 1],
+    isMobile ? [1, 1.06, 1.06] : [1, 1.1, 1.1]
   );
-
-  // Subtle bottom-right scrim fades in only with the zoom-in so the upper half of the title reads sharply
-  const scrimOpacity = useTransform(smoothProgress, [0.32, 0.5, 0.84, 0.96], [0, 1, 1, 0]);
-
-  // Straddling bottom-right Instrument Serif italic title (half on photo, half outside)
-  const titleOpacity = useTransform(smoothProgress, [0.34, 0.52, 0.84, 0.96], [0, 1, 1, 0]);
-  const titleY = useTransform(smoothProgress, [0.34, 0.54, 0.84, 1], [22, 0, 0, -10]);
-  const titleScale = useTransform(smoothProgress, [0.34, 0.56, 0.88], [0.96, 1, 1.01]);
-
-  // Supporting metadata beneath the frame stays calm and clear of the straddling title
-  const metaOpacity = useTransform(smoothProgress, [0.14, 0.26, 0.82, 0.94], [0, 1, 1, 0]);
-  const metaY = useTransform(smoothProgress, [0.14, 0.26, 0.82, 0.96], [12, 0, 0, -8]);
+  const scrimOpacity = useTransform(pinProgress, [0, 0.65, 1], [0, 1, 1]);
+  const titleOpacity = useTransform(pinProgress, [0, 0.55, 1], [0, 1, 1]);
+  const titleY = useTransform(pinProgress, [0, 0.65, 1], [18, 0, 0]);
+  const titleScale = useTransform(pinProgress, [0, 0.65, 1], [0.97, 1, 1]);
 
   const placeAndYear = [photo.caption, photo.year].filter(Boolean).join(' · ');
   const openLightbox = () => onSelect(index);
@@ -254,13 +396,13 @@ function ScrollRevealGalleryItem({
   const titleStyle = {
     fontFamily: 'var(--font-display-italic)',
     fontSize: isLandscape
-      ? 'clamp(2.1rem, 4.9vw, 4.2rem)'
-      : 'clamp(1.9rem, 4.1vw, 3.35rem)',
+      ? 'clamp(1.75rem, 3.8vw, 3.5rem)'
+      : 'clamp(1.65rem, 3.3vw, 2.9rem)',
   };
 
   if (reducedMotion) {
     return (
-      <article className="relative w-full flex flex-col items-center py-12">
+      <article className="relative w-full flex flex-col items-center py-10 md:py-12">
         <div className="relative w-full mx-auto" style={{ maxWidth: frameMaxW }}>
           <div
             data-cursor="view"
@@ -307,22 +449,22 @@ function ScrollRevealGalleryItem({
           </div>
 
           <h3
-            className="pointer-events-none select-none absolute right-2 sm:right-4 md:right-5 bottom-0 translate-y-[48%] z-20 text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] [text-shadow:0_4px_18px_rgba(0,0,0,0.85)] md:[text-shadow:none] md:drop-shadow-[0_6px_22px_rgba(0,0,0,0.8)] max-w-[92%]"
+            className="pointer-events-none select-none absolute right-2 sm:right-4 bottom-0 translate-y-[46%] z-20 text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] [text-shadow:0_4px_18px_rgba(0,0,0,0.85)] md:[text-shadow:none] md:drop-shadow-[0_6px_22px_rgba(0,0,0,0.8)] max-w-[92%]"
             style={titleStyle}
           >
             {photo.title}
           </h3>
         </div>
 
-        <div className="w-full max-w-[56ch] mx-auto mt-10 sm:mt-12 pt-3 border-t border-line flex flex-col gap-2 text-center">
+        <div className="w-full max-w-[680px] mx-auto mt-7 md:mt-9 pt-2.5 border-t border-line flex flex-col gap-2 text-center">
           {placeAndYear && (
-            <p className="font-mono text-[11px] text-muted tracking-wider">
+            <p className="font-mono text-[12px] md:text-[13px] text-text/75 tracking-wider">
               <span className="text-accent tabular-nums mr-2">{photo.id}</span>
               <EditableField value={placeAndYear} />
             </p>
           )}
           {photo.story && (
-            <p className="font-sans text-[13.5px] sm:text-sm text-text/90 leading-relaxed font-light">
+            <p className="font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] max-w-[56ch] mx-auto">
               {photo.story}
             </p>
           )}
@@ -330,20 +472,20 @@ function ScrollRevealGalleryItem({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-2 border-t border-line text-left">
               {photo.light && (
                 <div>
-                  <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em] block mb-0.5">
+                  <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
                     Light
                   </span>
-                  <p className="font-sans text-[12.5px] text-text/85 leading-relaxed font-light">
+                  <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
                     {photo.light}
                   </p>
                 </div>
               )}
               {photo.lookCloser && (
                 <div>
-                  <span className="font-mono text-[10px] text-muted uppercase tracking-[0.16em] block mb-0.5">
+                  <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
                     Look closer
                   </span>
-                  <p className="font-sans text-[12.5px] text-text/85 leading-relaxed font-light">
+                  <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
                     {photo.lookCloser}
                   </p>
                 </div>
@@ -358,155 +500,180 @@ function ScrollRevealGalleryItem({
   return (
     <article
       ref={itemRef}
-      className="relative w-full h-[140svh] md:h-[170svh]"
+      className="relative w-full h-[155svh] md:h-[165svh]"
     >
-      {/* Sticky cinema viewport holding the upright frame calmly while zooming in */}
-      <div className="sticky top-0 h-[100svh] flex flex-col items-center justify-center pt-14 pb-5">
-        <motion.div
-          ref={frameMotionRef}
-          style={
-            isMobile
-              ? { opacity: frameOpacity, scale: mobileFrameScale, y: mobileFrameY }
-              : { opacity: frameOpacity }
-          }
-          className="w-full mx-auto flex flex-col items-center"
-        >
-          {/* Relative wrapper so bottom-right title cleanly straddles half on / half outside the frame */}
-          <div className="relative w-full mx-auto" style={{ maxWidth: frameMaxW }}>
-            <motion.div
-              ref={clipMotionRef}
-              data-cursor="view"
-              role="button"
-              tabIndex={0}
-              aria-label={`View photo: ${photo.title}${placeAndYear ? `, ${placeAndYear}` : ''}`}
-              onClick={openLightbox}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  openLightbox();
-                }
-              }}
-              style={
-                isMobile
-                  ? { aspectRatio: aspectRatioCss }
-                  : { aspectRatio: aspectRatioCss, clipPath }
-              }
-              className="group relative w-full overflow-hidden rounded-[var(--radius-photo)] bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg"
-            >
-              <div
-                className="w-full h-full"
-                style={{
-                  backgroundImage: photo.blur ? `url("${photo.blur}")` : undefined,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
+      {/* Sticky full-height stage: photo + enlarged readable copy fit completely inside viewport */}
+      <div className="sticky top-0 h-[100svh] flex flex-col items-center justify-center pt-4 pb-3 md:pt-5 md:pb-4">
+        <div className="w-full mx-auto flex flex-col items-center">
+          {/* Photo wrapper: revealed during Scroll 1 */}
+          <motion.div
+            ref={frameMotionRef}
+            style={
+              isMobile
+                ? { opacity: frameOpacity, scale: mobileFrameScale, y: mobileFrameY }
+                : { opacity: frameOpacity }
+            }
+            className="relative w-full mx-auto"
+          >
+            <div className="relative w-full mx-auto" style={{ maxWidth: frameMaxW }}>
+              <motion.div
+                ref={clipMotionRef}
+                data-cursor="view"
+                role="button"
+                tabIndex={0}
+                aria-label={`View photo: ${photo.title}${placeAndYear ? `, ${placeAndYear}` : ''}`}
+                onClick={openLightbox}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openLightbox();
+                  }
                 }}
+                style={
+                  isMobile
+                    ? { aspectRatio: aspectRatioCss }
+                    : { aspectRatio: aspectRatioCss, clipPath }
+                }
+                className="group relative w-full overflow-hidden rounded-[var(--radius-photo)] bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg"
               >
-                {!hasError ? (
-                  <motion.img
-                    ref={imgRef}
-                    src={defaultSrc}
-                    srcSet={srcSet}
-                    sizes={sizes}
-                    alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
-                    width={photo.width}
-                    height={photo.height}
-                    loading={priority ? 'eager' : 'lazy'}
-                    decoding="async"
-                    onLoad={handleImgLoad}
-                    onError={() => setHasError(true)}
-                    style={{
-                      scale: zoomScale,
-                      transformOrigin: 'center center',
-                    }}
-                    className={`block w-full h-full object-contain transition-opacity duration-300 ${
-                      isLoaded ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-surface text-center">
-                    <span className="font-mono text-[11px] text-muted tracking-wider uppercase mb-1">
-                      Field note
+                <div
+                  className="w-full h-full"
+                  style={{
+                    backgroundImage: photo.blur ? `url("${photo.blur}")` : undefined,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                  }}
+                >
+                  {!hasError ? (
+                    <motion.img
+                      ref={imgRef}
+                      src={defaultSrc}
+                      srcSet={srcSet}
+                      sizes={sizes}
+                      alt={photo.alt.startsWith('[EDIT') ? 'Field observation photograph' : photo.alt}
+                      width={photo.width}
+                      height={photo.height}
+                      loading={priority ? 'eager' : 'lazy'}
+                      decoding="async"
+                      onLoad={handleImgLoad}
+                      onError={() => setHasError(true)}
+                      style={{
+                        scale: zoomScale,
+                        transformOrigin: 'center center',
+                      }}
+                      className={`block w-full h-full object-contain transition-opacity duration-300 ${
+                        isLoaded ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-surface text-center">
+                      <span className="font-mono text-[12px] text-text/70 tracking-wider uppercase mb-1">
+                        Field note
+                      </span>
+                      <span className="font-mono text-xs text-muted">
+                        {photo.src.split('/').pop()}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Subtle bottom-right scrim appearing with title during Scroll 2 */}
+                <motion.div
+                  ref={scrimMotionRef}
+                  aria-hidden="true"
+                  style={{
+                    opacity: scrimOpacity,
+                    background:
+                      'linear-gradient(to top left, rgba(10, 13, 12, 0.78) 0%, rgba(10, 13, 12, 0.28) 32%, transparent 58%)',
+                  }}
+                  className="pointer-events-none absolute inset-0"
+                />
+              </motion.div>
+
+              {/* Bottom-right Instrument Serif italic title — half on / half outside frame, Scroll 2 */}
+              <div className="pointer-events-none select-none absolute right-2 sm:right-4 bottom-0 translate-y-[46%] z-20 max-w-[92%]">
+                <motion.h3
+                  ref={titleMotionRef}
+                  style={{
+                    ...titleStyle,
+                    opacity: titleOpacity,
+                    y: titleY,
+                    scale: titleScale,
+                    transformOrigin: 'right center',
+                  }}
+                  className="text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] [text-shadow:0_4px_18px_rgba(0,0,0,0.85)] md:[text-shadow:none] md:drop-shadow-[0_6px_22px_rgba(0,0,0,0.85)]"
+                >
+                  {photo.title}
+                </motion.h3>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Enlarged readable photo record: hairline -> masked place/year -> line-by-line story -> Light & Look closer */}
+          <div className="w-full max-w-[680px] mx-auto mt-6 sm:mt-7 md:mt-8 flex flex-col gap-2 text-center">
+            {/* Drawing hairline */}
+            <div aria-hidden="true" className="w-full h-[1px] overflow-hidden">
+              <motion.span
+                ref={hairlineRef}
+                style={{ scaleX: hairlineScaleX }}
+                className="block w-full h-full bg-line origin-left"
+              />
+            </div>
+
+            {/* Number & place/year sliding out of mask */}
+            {placeAndYear && (
+              <div className="overflow-hidden pt-0.5">
+                <motion.p
+                  ref={placeRef}
+                  style={{ y: placeY, opacity: placeOpacity }}
+                  className="font-mono text-[12px] md:text-[13px] text-text/75 tracking-wider"
+                >
+                  <span className="text-accent tabular-nums mr-2">{photo.id}</span>
+                  <EditableField value={placeAndYear} />
+                </motion.p>
+              </div>
+            )}
+
+            {/* Story rising line by line (single selectable DOM copy, max 56ch) */}
+            {photo.story && (
+              <StoryLines
+                text={photo.story}
+                progress={revealProgress}
+                className="font-sans text-[16px] md:text-[18px] text-text font-normal leading-[1.65] w-full max-w-[56ch] mx-auto"
+              />
+            )}
+
+            {/* Light & Look closer shown on BOTH phones and desktop */}
+            {(photo.light || photo.lookCloser) && (
+              <motion.div
+                ref={detailsRef}
+                style={{ opacity: detailsOpacity, y: detailsY }}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-2 mt-0.5 border-t border-line text-left"
+              >
+                {photo.light && (
+                  <div>
+                    <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                      Light
                     </span>
-                    <span className="font-mono text-xs text-muted/60">
-                      {photo.src.split('/').pop()}
-                    </span>
+                    <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                      {photo.light}
+                    </p>
                   </div>
                 )}
-              </div>
-
-              {/* Subtle bottom-right scrim appearing only as zoom-in begins */}
-              <motion.div
-                ref={scrimMotionRef}
-                aria-hidden="true"
-                style={{
-                  opacity: scrimOpacity,
-                  background:
-                    'linear-gradient(to top left, rgba(10, 13, 12, 0.78) 0%, rgba(10, 13, 12, 0.28) 32%, transparent 58%)',
-                }}
-                className="pointer-events-none absolute inset-0"
-              />
-            </motion.div>
-
-            {/* Bottom-right Instrument Serif italic title — half on the photo, half outside below */}
-            <div className="pointer-events-none select-none absolute right-2 sm:right-4 md:right-5 bottom-0 translate-y-[48%] z-20 max-w-[92%]">
-              <motion.h3
-                ref={titleMotionRef}
-                style={{
-                  ...titleStyle,
-                  opacity: titleOpacity,
-                  y: titleY,
-                  scale: titleScale,
-                  transformOrigin: 'right center',
-                }}
-                className="text-right italic font-normal text-[#FFFFFF] leading-[0.94] tracking-[-0.02em] [text-shadow:0_4px_18px_rgba(0,0,0,0.85)] md:[text-shadow:none] md:drop-shadow-[0_6px_22px_rgba(0,0,0,0.85)]"
-              >
-                {photo.title}
-              </motion.h3>
-            </div>
-          </div>
-
-          {/* Quiet compact metadata spaced cleanly below the half-protruding title */}
-          <motion.div
-            ref={metaMotionRef}
-            style={{
-              opacity: metaOpacity,
-              y: metaY,
-            }}
-            className="w-full max-w-[58ch] mx-auto mt-9 sm:mt-11 md:mt-12 pt-2.5 border-t border-line flex flex-col gap-1.5 text-center"
-          >
-            {placeAndYear && (
-              <p className="font-mono text-[10.5px] sm:text-[11px] text-muted tracking-wider">
-                <span className="text-accent tabular-nums mr-2">{photo.id}</span>
-                <EditableField value={placeAndYear} />
-              </p>
-            )}
-            {photo.story && (
-              <p className="font-sans text-[12.5px] sm:text-[13.5px] text-text/90 leading-relaxed font-light line-clamp-2 sm:line-clamp-3">
-                {photo.story}
-              </p>
-            )}
-            {(photo.light || photo.lookCloser) && (
-              <div className="hidden sm:grid sm:grid-cols-2 gap-x-6 pt-2 mt-0.5 border-t border-line text-left">
-                {photo.light && (
-                  <p className="text-[11.5px] text-muted leading-snug">
-                    <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted mr-1.5">
-                      Light:
-                    </span>
-                    <span className="font-sans text-text/80">{photo.light}</span>
-                  </p>
-                )}
                 {photo.lookCloser && (
-                  <p className="text-[11.5px] text-muted leading-snug">
-                    <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted mr-1.5">
-                      Look closer:
+                  <div>
+                    <span className="font-mono text-[11px] md:text-[12px] text-text/70 uppercase tracking-[0.14em] block mb-0.5">
+                      Look closer
                     </span>
-                    <span className="font-sans text-text/80">{photo.lookCloser}</span>
-                  </p>
+                    <p className="font-sans text-[14px] md:text-[15.5px] text-text/90 font-normal leading-[1.45]">
+                      {photo.lookCloser}
+                    </p>
+                  </div>
                 )}
-              </div>
+              </motion.div>
             )}
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       </div>
     </article>
   );

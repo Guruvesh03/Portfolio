@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import {
@@ -12,7 +12,7 @@ import {
 
 const TRAVEL_DISTANCE = 240;
 const DESKTOP_BREAKPOINT = 768;
-const SPRING_CONFIG = { stiffness: 200, damping: 32, mass: 0.45 };
+const SPRING_CONFIG = { stiffness: 300, damping: 30, mass: 0.45 };
 const HIGHLIGHT_EASE = [0.2, 0.7, 0.2, 1];
 
 function clamp(value, min, max) {
@@ -28,21 +28,57 @@ function easeOutCubic(t) {
 }
 
 function ThemeIcon({ mode }) {
-  if (mode === 'dark') {
-    // Sun icon (click switches to light mode)
-    return (
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
+  const maskId = `theme-moon-mask-${useId().replace(/:/g, '')}`;
+  const isSun = mode === 'dark';
+
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="theme-icon-svg"
+      style={{ transform: isSun ? 'rotate(0deg)' : 'rotate(-36deg)' }}
+    >
+      <defs>
+        <mask id={maskId}>
+          <rect x="0" y="0" width="24" height="24" fill="white" />
+          <circle
+            cx="17"
+            cy="7"
+            r="6.2"
+            fill="black"
+            className="theme-icon-mask-circle"
+            style={{
+              transform: isSun ? 'translate(8px, -8px) scale(0)' : 'translate(0px, 0px) scale(1)',
+            }}
+          />
+        </mask>
+      </defs>
+      <circle
+        cx="12"
+        cy="12"
+        r="7.5"
+        fill="currentColor"
+        stroke="none"
+        mask={`url(#${maskId})`}
+        className="theme-icon-core"
+        style={{
+          transform: isSun ? 'scale(0.56)' : 'scale(1)',
+        }}
+      />
+      <g
+        className="theme-icon-rays"
+        style={{
+          opacity: isSun ? 1 : 0,
+          transform: isSun ? 'scale(1) rotate(0deg)' : 'scale(0.4) rotate(45deg)',
+        }}
       >
-        <circle cx="12" cy="12" r="4" />
         <path d="M12 2v2" />
         <path d="M12 20v2" />
         <path d="m4.93 4.93 1.41 1.41" />
@@ -51,23 +87,7 @@ function ThemeIcon({ mode }) {
         <path d="M20 12h2" />
         <path d="m6.34 17.66-1.41 1.41" />
         <path d="m19.07 4.93-1.41 1.41" />
-      </svg>
-    );
-  }
-  // Moon icon (click switches to dark mode)
-  return (
-    <svg
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </g>
     </svg>
   );
 }
@@ -98,6 +118,9 @@ export default function UnifiedNav({
   const [nameInteractive, setNameInteractive] = useState(isPhotography);
   const [travelFontSize, setTravelFontSize] = useState(96);
 
+  const navPillRef = useRef(null);
+  const slotWrapRef = useRef(null);
+  const slotContentRef = useRef(null);
   const desktopNameBtnRef = useRef(null);
   const desktopNameTextRef = useRef(null);
   const menuBtnRef = useRef(null);
@@ -117,6 +140,8 @@ export default function UnifiedNav({
   const travelScale = useMotionValue(1);
   const travelOpacity = useMotionValue(0);
   const slotNameOpacity = useMotionValue(isPhotography ? 1 : 0);
+  const slotWidth = useMotionValue(0);
+  const slotOpacity = useMotionValue(isPhotography ? 1 : 0);
 
   // Track >= 768px breakpoint cleanly and close mobile menu when resizing to desktop
   useEffect(() => {
@@ -285,8 +310,11 @@ export default function UnifiedNav({
       if (!m || isPhotography || introActive || reducedMotion || !isDesktop) return;
 
       const cp = clamp(p, 0, 1);
+      const eased = easeOutCubic(cp);
 
       if (m.crossfade) {
+        slotWidth.set(m.slotFullWidth * eased);
+        slotOpacity.set(clamp(cp * 1.35, 0, 1));
         travelOpacity.set(0);
         slotNameOpacity.set(cp);
         updateHeroHidden(false);
@@ -295,6 +323,8 @@ export default function UnifiedNav({
       }
 
       if (cp <= 0.001) {
+        slotWidth.set(0);
+        slotOpacity.set(0);
         travelOpacity.set(0);
         slotNameOpacity.set(0);
         updateHeroHidden(false);
@@ -303,6 +333,8 @@ export default function UnifiedNav({
       }
 
       if (cp >= 0.998) {
+        slotWidth.set(m.slotFullWidth);
+        slotOpacity.set(1);
         travelOpacity.set(0);
         slotNameOpacity.set(1);
         updateHeroHidden(true);
@@ -310,9 +342,10 @@ export default function UnifiedNav({
         return;
       }
 
-      const eased = easeOutCubic(cp);
       const s = m.startScale * Math.pow(m.endScale / m.startScale, eased);
 
+      slotWidth.set(m.slotFullWidth * eased);
+      slotOpacity.set(clamp(cp * 1.35, 0, 1));
       travelX.set(lerp(m.startX, m.endX, eased));
       travelY.set(lerp(m.liveStartY, m.endY, eased));
       travelScale.set(s);
@@ -336,6 +369,8 @@ export default function UnifiedNav({
     travelScale,
     travelOpacity,
     slotNameOpacity,
+    slotWidth,
+    slotOpacity,
     updateHeroHidden,
   ]);
 
@@ -389,12 +424,16 @@ export default function UnifiedNav({
 
       const heroRect = heroEl.getBoundingClientRect();
       const slotRect = slotBtnEl.getBoundingClientRect();
-      const navBottom = slotRect.bottom + 8;
+      const pillRect = navPillRef.current ? navPillRef.current.getBoundingClientRect() : slotRect;
+      const navBottom = pillRect.bottom + 8;
+      const slotFullWidth = slotContentRef.current ? slotContentRef.current.scrollWidth : 0;
 
       if (reducedMotion) {
         const scrolledPast = heroRect.bottom <= navBottom;
         metricsRef.current = null;
         travelOpacity.set(0);
+        slotWidth.set(scrolledPast ? slotFullWidth : 0);
+        slotOpacity.set(scrolledPast ? 1 : 0);
         slotNameOpacity.set(scrolledPast ? 1 : 0);
         updateHeroHidden(false);
         setNameInteractive(scrolledPast);
@@ -409,7 +448,7 @@ export default function UnifiedNav({
       }
 
       if (isWrapped) {
-        metricsRef.current = { crossfade: true };
+        metricsRef.current = { crossfade: true, slotFullWidth };
         const fadeStart = navBottom + 40;
         const fadeEnd = navBottom - 40;
         const p = clamp((fadeStart - heroRect.top) / (fadeStart - fadeEnd), 0, 1);
@@ -420,7 +459,6 @@ export default function UnifiedNav({
       const triggerTop = navBottom + TRAVEL_DISTANCE;
       const p = clamp((triggerTop - heroRect.top) / TRAVEL_DISTANCE, 0, 1);
 
-      const textRect = slotTextEl ? slotTextEl.getBoundingClientRect() : slotRect;
       const heroFontSize = parseFloat(window.getComputedStyle(heroEl).fontSize) || 96;
       const pillFontSize = slotTextEl
         ? parseFloat(window.getComputedStyle(slotTextEl).fontSize) || 14
@@ -430,12 +468,27 @@ export default function UnifiedNav({
         setTravelFontSize(heroFontSize);
       }
 
+      // Compute final landing point from the FULLY EXPANDED centred pill geometry
+      const currentSlotWidth = slotWrapRef.current
+        ? slotWrapRef.current.getBoundingClientRect().width
+        : 0;
+      const deltaW = slotFullWidth - currentSlotWidth;
+      const pillStyle = navPillRef.current ? window.getComputedStyle(navPillRef.current) : null;
+      const pillPadLeft = pillStyle ? parseFloat(pillStyle.paddingLeft) || 4 : 4;
+      const pillBorderLeft = pillStyle ? parseFloat(pillStyle.borderLeftWidth) || 1 : 1;
+      const btnPadLeft = parseFloat(window.getComputedStyle(slotBtnEl).paddingLeft) || 16;
+      const finalPillLeft = pillRect.left - deltaW / 2;
+      const endX = finalPillLeft + pillBorderLeft + pillPadLeft + btnPadLeft;
+      const textH = slotTextEl ? slotTextEl.getBoundingClientRect().height || 14 : 14;
+      const endY = pillRect.top + (pillRect.height - textH) / 2;
+
       metricsRef.current = {
         crossfade: false,
+        slotFullWidth,
         startX: heroRect.left,
         liveStartY: Math.max(navBottom, heroRect.top),
-        endX: textRect.left,
-        endY: textRect.top,
+        endX,
+        endY,
         startScale: 1,
         endScale: pillFontSize / heroFontSize,
       };
@@ -640,8 +693,9 @@ export default function UnifiedNav({
         aria-hidden={isNavHidden}
       >
         <motion.nav
+          ref={navPillRef}
           aria-label="Primary"
-          className="unified-nav-pill flex items-center gap-1 font-sans select-none whitespace-nowrap"
+          className="unified-nav-pill flex items-center font-sans select-none whitespace-nowrap"
           initial={false}
           animate={{ opacity: revealContent ? 1 : 0 }}
           transition={{
@@ -652,52 +706,65 @@ export default function UnifiedNav({
             pointerEvents: revealContent ? 'auto' : 'none',
           }}
         >
-          {/* Desktop (>= 768px): Name slot | Work | About | Photography | Resume | Say hello */}
-          <div className="hidden md:flex items-center h-full gap-0.5">
-            {/* Reserved name slot — always occupies its exact width */}
+          {/* Desktop (>= 768px): Collapsible name slot | Work | About | Photography | Resume | Say hello */}
+          <div className="hidden md:flex items-center h-full">
             {isPhotography ? (
-              <Link
-                ref={desktopNameBtnRef}
-                to="/"
-                onClick={handleHomeClick}
-                aria-label="Guruvesh Bachhav, home"
-                data-cursor="target"
-                className="h-full inline-flex items-center pl-4 pr-3.5 mr-1 rounded-full text-text hover:text-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <span
-                  ref={desktopNameTextRef}
-                  className="font-serif font-bold text-[14px] tracking-[-0.03em] leading-none whitespace-nowrap"
-                  style={{ fontFamily: 'var(--font-serif)' }}
+              <div className="flex items-center h-full shrink-0 whitespace-nowrap">
+                <Link
+                  ref={desktopNameBtnRef}
+                  to="/"
+                  onClick={handleHomeClick}
+                  aria-label="Guruvesh Bachhav, home"
+                  data-cursor="target"
+                  className="h-full inline-flex items-center pl-4 pr-3.5 mr-1 rounded-full text-text hover:text-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  Guruvesh Bachhav
-                </span>
-              </Link>
+                  <span
+                    ref={desktopNameTextRef}
+                    className="font-serif font-bold text-[14px] tracking-[-0.03em] leading-none whitespace-nowrap"
+                    style={{ fontFamily: 'var(--font-serif)' }}
+                  >
+                    Guruvesh Bachhav
+                  </span>
+                </Link>
+                <span aria-hidden="true" className="h-4 w-[1px] bg-line mr-1 shrink-0" />
+              </div>
             ) : (
-              <button
-                ref={desktopNameBtnRef}
-                type="button"
-                onClick={handleHomeClick}
-                aria-label="Guruvesh Bachhav, scroll to top"
-                data-cursor="target"
-                tabIndex={nameInteractive && !isNavHidden ? 0 : -1}
-                aria-hidden={!nameInteractive || isNavHidden}
-                className={`h-full inline-flex items-center pl-4 pr-3.5 mr-1 rounded-full text-text hover:text-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  nameInteractive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
-                }`}
+              <motion.div
+                ref={slotWrapRef}
+                style={{ width: slotWidth, opacity: slotOpacity }}
+                className="flex items-center h-full overflow-hidden shrink-0"
               >
-                <motion.span
-                  ref={desktopNameTextRef}
-                  className="font-serif font-bold text-[14px] tracking-[-0.03em] leading-none whitespace-nowrap"
-                  style={{ fontFamily: 'var(--font-serif)', opacity: slotNameOpacity }}
+                <div
+                  ref={slotContentRef}
+                  className="flex items-center h-full shrink-0 whitespace-nowrap"
                 >
-                  Guruvesh Bachhav
-                </motion.span>
-              </button>
+                  <button
+                    ref={desktopNameBtnRef}
+                    type="button"
+                    onClick={handleHomeClick}
+                    aria-label="Guruvesh Bachhav, scroll to top"
+                    data-cursor="target"
+                    tabIndex={nameInteractive && !isNavHidden ? 0 : -1}
+                    aria-hidden={!nameInteractive || isNavHidden}
+                    className={`h-full inline-flex items-center pl-4 pr-3.5 mr-1 rounded-full text-text hover:text-accent transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent whitespace-nowrap shrink-0 ${
+                      nameInteractive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+                    }`}
+                  >
+                    <motion.span
+                      ref={desktopNameTextRef}
+                      className="font-serif font-bold text-[14px] tracking-[-0.03em] leading-none whitespace-nowrap"
+                      style={{ fontFamily: 'var(--font-serif)', opacity: slotNameOpacity }}
+                    >
+                      Guruvesh Bachhav
+                    </motion.span>
+                  </button>
+                  <span aria-hidden="true" className="h-4 w-[1px] bg-line mr-1 shrink-0" />
+                </div>
+              </motion.div>
             )}
 
-            <span aria-hidden="true" className="h-4 w-[1px] bg-line mr-1 shrink-0" />
-
-            <LayoutGroup id="unified-nav-desktop">
+            <div className="flex items-center h-full gap-0.5">
+              <LayoutGroup id="unified-nav-desktop">
               {navItems.map((item) => {
                 const isActive = activeSection === item.id;
                 const href = isPhotography ? `/${item.hash}` : item.hash;
@@ -760,7 +827,8 @@ export default function UnifiedNav({
               >
                 <ThemeIcon mode={mode} />
               </button>
-            </LayoutGroup>
+              </LayoutGroup>
+            </div>
           </div>
 
           {/* Mobile (< 768px): GB + Menu button */}

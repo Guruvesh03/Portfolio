@@ -266,6 +266,48 @@ body {
   transition: background-color 0.62s cubic-bezier(0.22, 0.7, 0.2, 1);
 }
 
+/* View Transitions API circular theme reveal (0.7s, cubic-bezier(0.65, 0, 0.35, 1)) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Disable surface color transitions during a View Transition snapshot so new theme paints cleanly inside the circle */
+html.theme-vt-active .theme-band,
+html.theme-vt-active .theme-canvas-backdrop,
+html.theme-vt-active .unified-nav-pill,
+html.theme-vt-active .mobile-nav-panel,
+html.theme-vt-active .nav-lens,
+html.theme-vt-active .portrait-wrapper,
+html.theme-vt-active [data-theme],
+html.theme-vt-active [data-theme] *:not(.theme-icon-svg):not(.theme-icon-core):not(.theme-icon-rays):not(.theme-icon-mask-circle) {
+  transition-duration: 0s !important;
+}
+
+/* Morphing sun <-> moon toggle icon (0.4s) */
+.theme-icon-svg {
+  overflow: visible;
+  transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.theme-icon-core,
+.theme-icon-rays,
+.theme-icon-mask-circle {
+  transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
 /* Unified Floating Centred Nav Pill (16px from top, ~48px high, blur 14px) */
 .unified-nav-shell {
   position: fixed;
